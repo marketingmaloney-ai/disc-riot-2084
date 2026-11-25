@@ -14,15 +14,16 @@ export interface Level {
 }
 const lv = (reaction: number, error: number, supersonic: number, dash: number, variety: number, holdMin: number, holdMax: number, opp: number, band: Level['band'], arena: number): Level =>
   ({ diff: { reaction, error, supersonic, dash, variety, holdMin, holdMax }, opp, band, arena });
+// EASY at level 1 to a bit past halfway to NORMAL at the boss, set from a real play-test (BALANCE.md); level 7's court is hard on its own
 export const LEVELS: Level[] = [
-lv(20, 0.95, 0, 0.12, 0.15, 18, 44, 0, 'easy', 0),
-  lv(16, 0.75, 0.05, 0.3, 0.25, 14, 36, 0, 'easy', 1),
-  lv(12, 0.55, 0.1, 0.55, 0.4, 9, 30, 0, 'normal', 2),
-  lv(10, 0.46, 0.15, 0.7, 0.5, 6, 26, 1, 'normal', 3),
-  lv(9, 0.41, 0.2, 0.75, 0.5, 5, 24, 1, 'normal', 0),
-  lv(9, 0.37, 0.24, 0.85, 0.55, 5, 22, 2, 'hard', 1),
-  lv(8, 0.35, 0.28, 0.9, 0.6, 4, 20, 2, 'hard', 2),
-  lv(8, 0.335, 0.3, 0.95, 0.65, 4, 20, 0, 'hard', 3),
+  lv(20, 0.95, 0, 0.12, 0.15, 18, 44, 0, 'easy', 0),
+  lv(19, 0.89, 0.018, 0.19, 0.192, 17, 42, 0, 'easy', 1),
+  lv(18, 0.865, 0.026, 0.219, 0.209, 16, 41, 0, 'normal', 2),
+  lv(17, 0.79, 0.048, 0.306, 0.262, 14, 38, 0, 'normal', 3),
+  lv(16, 0.74, 0.063, 0.364, 0.297, 13, 36, 0, 'normal', 0),
+  lv(15, 0.7, 0.075, 0.41, 0.325, 12, 35, 0, 'hard', 1),
+  lv(15, 0.72, 0.069, 0.387, 0.311, 12, 36, 0, 'hard', 2),
+  lv(14, 0.65, 0.09, 0.468, 0.36, 11, 33, 0, 'hard', 3),
 ];
 export const BOSS_LEVEL = LEVELS.length;
 

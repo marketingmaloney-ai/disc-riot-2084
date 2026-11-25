@@ -1,9 +1,10 @@
 /**
  * Campaign run-length check: `LADDER=200 npx vitest run src/meta/ladder.test.ts --silent=false`
- * Plays whole ladders with a CPU stand-in (NORMAL dials, neutral style, human assists on) for every fighter. Skipped in normal runs.
+ * Plays whole ladders with a CPU stand-in (human assists on, neutral style) for every fighter. Skipped in normal runs.
+ * The stand-in is a quarter of the way from EASY to NORMAL: the NORMAL one this was first tuned with wins far more than the owner did on a phone.
  */
 import { describe, expect, it } from 'vitest';
-import { CpuPlayer, DIFFICULTIES } from '../ai/cpu';
+import { CpuPlayer, DIFFICULTIES, type Difficulty } from '../ai/cpu';
 import { NEUTRAL } from '../ai/styles';
 import { CHARACTERS, JETT } from '../sim/characters';
 import { courtRules } from '../sim/courts';
@@ -19,19 +20,21 @@ const all = (n: number): StatLevels => ({ speed: n, power: n, technique: n, refl
 function mulberry(seed: number) {
   return () => { let t = (seed += 0x6d2b79f5); t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
+const E = DIFFICULTIES.easy, M = DIFFICULTIES.normal, part = (a: number, b: number) => a + (b - a) * Number(env.PLAYER ?? 0.25);
+const PLAYER: Difficulty = { reaction: part(E.reaction, M.reaction), error: part(E.error, M.error), supersonic: part(E.supersonic, M.supersonic), dash: part(E.dash, M.dash), variety: part(E.variety, M.variety), holdMin: part(E.holdMin, M.holdMin), holdMax: part(E.holdMax, M.holdMax) };
 /** Does the stand-in win this level? */
 function playLevel(me: string, foe: string, level: number, lv: StatLevels, seed: number): boolean {
   const L = LEVELS[level - 1];
   const g = createGame(me, foe, courtRules(COURTS[L.arena]), [lv, all(L.opp)], [true, false], level === BOSS_LEVEL);
-  const ai = [new CpuPlayer(0, DIFFICULTIES.normal, seed * 7 + 1, NEUTRAL), new CpuPlayer(1, L.diff, seed * 13 + 5)];
+  const ai = [new CpuPlayer(0, PLAYER, seed * 7 + 1, NEUTRAL), new CpuPlayer(1, L.diff, seed * 13 + 5)];
   for (let t = 0; t < 36000 && g.phase !== 'matchEnd'; t++) step(g, [ai[0].think(g), ai[1].think(g)]);
   return g.matchWinner === 0;
 }
 
 describe.runIf(N > 0)('campaign ladder', () => {
   const HALF: StatLevels = { speed: 2, power: 3, technique: 3, reflex: 2 };
-  // a first clear starts with nothing and earns upgrades on the way: half of them by match 12
-  const growing = (n: number): StatLevels => { const k = Math.min(1, (n - 1) / 11); return { speed: Math.floor(HALF.speed * k), power: Math.floor(HALF.power * k), technique: Math.floor(HALF.technique * k), reflex: Math.floor(HALF.reflex * k) }; };
+  // a first clear starts with nothing and earns upgrades on the way: half of them by match 23
+  const growing = (n: number): StatLevels => { const k = Math.min(1, (n - 1) / 22); return { speed: Math.floor(HALF.speed * k), power: Math.floor(HALF.power * k), technique: Math.floor(HALF.technique * k), reflex: Math.floor(HALF.reflex * k) }; };
   for (const [label, lvAt] of [['no upgrades', () => all(0)], ['first clear (earning upgrades)', growing], ['half upgrades', () => HALF]] as [string, (n: number) => StatLevels][]) {
     it(label, () => {
       const wins = LEVELS.map(() => [0, 0]);

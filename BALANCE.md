@@ -79,22 +79,17 @@ Each fighter now has its own CPU style (`src/ai/styles.ts`); difficulty still se
 Win rates (1,280 hard-vs-hard matches): vega 48, kaito 55, roxy 51, brick 53, nova 49, diesel 48, saki 44, zara 45. Average match 116 s.
 Found on the way: a power-shot tap while moving is a dash, so eager power-shot styles have to plant first; a dash covers about 3.9 m, so dashing at small gaps overshoots.
 
-## Campaign ladder (2026-11-25, branch campaign-mode)
-Simulated first clears (80 runs per fighter; NORMAL stand-in, neutral style, human assists, upgrades growing to half by match 12). Lose a match and you drop a level.
+## Campaign ladder (2026-11-25, branch campaign-mode; retuned the same day after the owner's play-test)
+The first version was tuned with a NORMAL CPU as the stand-in player, which won levels 1 to 3 at 95 to 100%. The owner, on a touchscreen, beat 1 to 3 once and then lost levels 4, 3 and 2 in a row. A stand-in a quarter of the way from EASY to NORMAL fits that best (one player, six matches, so a rough fit); against the old ladder with no upgrades it won 99 / 84 / 23 / 8 / 3 / 1 / 2 / 0%. Levels now run from EASY to about 60% of the way to NORMAL, and opponents get no upgrades.
 
-```
-=== LADDER, first clear (earning upgrades), 80 runs each ===
-vega    median 18  p90 34  over 60: 0%
-kaito   median 16  p90 24  over 60: 0%
-roxy    median 16  p90 30  over 60: 0%
-brick   median 14  p90 20  over 60: 0%
-nova    median 14  p90 30  over 60: 0%
-diesel  median 14  p90 22  over 60: 0%
-saki    median 18  p90 40  over 60: 1%
-zara    median 14  p90 22  over 60: 0%
-win rate by level: 100% 100% 95% 82% 82% 71% 53% 52%
-```
-The starting numbers in the design doc were far too hard (most runs never ended: level 7 and the boss were won 12-25%). A stand-in is not a person; the iPhone play-test decides.
+Simulated with that stand-in, 25 runs per fighter (`LADDER=25 npx vitest run src/meta/ladder.test.ts --silent=false`; `PLAYER=1` is a NORMAL-strength player):
+
+| | level 1 to 8 win rate | median matches to clear |
+|---|---|---|
+| upgrades earned (half by match 23) | 99 97 88 82 80 71 58 50% | 12 to 20 |
+| no upgrades at all | 99 97 88 81 71 64 50 38% | 12 to 28 |
+
+A NORMAL-strength player clears it in about 8 straight wins. The fighter styles and the boss's own stats did not change.
 
 ## Unlocked Jett (2026-11-25, branch campaign-mode)
 The spec's starting reach (0.9) made him win 72% of 640 hard-vs-hard matches. Reach 0.78, with speed 8.2 and power 24.0 kept, gives 51% of 960 (vega 58, kaito 48, roxy 49, brick 52, nova 63, diesel 49, saki 60, zara 32). Re-measure with `JETT=60 npx vitest run src/sim/jett-balance.test.ts --silent=false` (fails outside 40 to 60%). The boss fight has its own stats and did not change.
