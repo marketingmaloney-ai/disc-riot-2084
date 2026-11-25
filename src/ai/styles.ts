@@ -23,6 +23,25 @@ export const NEUTRAL: CpuStyle = {
   home: 5.2, follow: 0.35, dash: 1, supersonic: 1, block: 1, hold: 1, error: 1, toss: 1, curve: 1, lob: 1, angle: 0.6, habit: 'none',
 };
 
-export const STYLES: Record<string, CpuStyle> = {};
+const style = (o: Partial<CpuStyle>): CpuStyle => ({ ...NEUTRAL, ...o });
+
+export const STYLES: Record<string, CpuStyle> = {
+  // balanced: a bit of everything, never predictable
+  vega: style({ habit: 'noRepeat' }),
+  // dashes at everything and throws fast
+  kaito: style({ dash: 1.6, hold: 0.6, error: 0.88, habit: 'quickRelease' }),
+  // gambles on power shots, more so when she's losing
+  roxy: style({ supersonic: 1.7, error: 0.92, habit: 'desperate' }),
+  // parks at the net and bullies
+  brick: style({ home: 2.4, angle: 0.8, lob: 0.5, dash: 0.75, error: 1.06, habit: 'netRush' }),
+  // runs you side to side
+  nova: style({ follow: 0.6, angle: 0.8, error: 1.2, habit: 'sideToSide' }),
+  // slow and heavy, builds supers
+  diesel: style({ hold: 1.3, toss: 2.5, dash: 0.7, error: 1.1, habit: 'tossDeep' }),
+  // curves, lobs and fakes
+  saki: style({ curve: 2, lob: 2, angle: 0.8, error: 0.85, habit: 'mixedBeat' }),
+  // sits deep, rarely misses, counters supers
+  zara: style({ home: 6.4, error: 0.85, toss: 0.6, habit: 'counter' }),
+};
 
 export const styleFor = (id: string): CpuStyle => STYLES[id] ?? NEUTRAL;

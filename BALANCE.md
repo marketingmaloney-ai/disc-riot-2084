@@ -62,3 +62,19 @@ Sources: [Windjammers (Wikipedia)](https://en.wikipedia.org/wiki/Windjammers_(vi
 Result (N=50/cell): characters 41–53%, average match 119 s (was ~150 s), supers 32% conversion, power shots 17%, curves 19%.
 
 Not adopted: WJ uses A for the block/toss; we keep it on B so A can't accidentally block when you meant a power shot. Hold-A long dash and negative-edge release would need held-button input in the sim, so they're deferred.
+
+## CPU styles (2026-11-25, branch campaign-mode)
+Each fighter now has its own CPU style (`src/ai/styles.ts`); difficulty still sets skill. Before: all eight waited at 5.27 to 5.31 m, dashed 4.6 to 6.5 times a minute and aimed the same way. Now, hard vs hard, per fighter:
+
+| Fighter | Dashes/min | Power shots/catch | Waits at (m) | Self-toss share | Curve + lob share | Switches sides |
+|---|---|---|---|---|---|---|
+| Kaito | **7.7** | 0.53 | 5.3 | 0.06 | 0.32 | 0.49 |
+| Roxy | 6.7 | **0.58** | 5.3 | 0.04 | 0.21 | 0.49 |
+| Brick | 6.4 | 0.31 | **3.2** | 0.07 | 0.31 | 0.51 |
+| Zara | 6.4 | 0.37 | **6.3** | 0.04 | 0.30 | 0.53 |
+| Diesel | 4.6 | 0.24 | 5.2 | **0.20** | 0.30 | 0.52 |
+| Saki | 5.8 | 0.33 | 5.3 | 0.06 | **0.47** | 0.50 |
+| Nova | 4.3 | 0.39 | 5.3 | 0.05 | 0.24 | **0.62** |
+
+Win rates (1,280 hard-vs-hard matches): vega 48, kaito 55, roxy 51, brick 53, nova 49, diesel 48, saki 44, zara 45. Average match 116 s.
+Found on the way: a power-shot tap while moving is a dash, so eager power-shot styles have to plant first; a dash covers about 3.9 m, so dashing at small gaps overshoots.

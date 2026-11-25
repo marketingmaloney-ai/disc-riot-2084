@@ -31,6 +31,10 @@ export class CpuPlayer {
   private holdWait = 0;
 
   private style: CpuStyle = NEUTRAL;
+  private lastAim = 0; // side the last shot went to (-1 / 1)
+  private shots: string[] = []; // the last two shot types
+  private cameFromDash = false;
+  private powerAim = false; // a planted power shot goes to the open side
 
   /** `forced`: play this style instead of the fighter's own. */
   constructor(public idx: 0 | 1, public diff: Difficulty, seed = 1234, private forced?: CpuStyle) {
@@ -56,14 +60,23 @@ export class CpuPlayer {
     if (this.plan.length) return this.plan.shift()!;
 
     // --- Holding: decide a shot ---
+    if (me.state === 'dash') this.cameFromDash = true;
+    else if (me.state === 'idle' || me.state === 'walk' || me.state === 'recover') this.cameFromDash = false;
     if (me.state === 'hold') {
       if (this.holdStart < 0) {
         this.holdStart = g.tick;
         const D = this.diff;
         this.holdWait = Math.floor((D.holdMin + this.rand() * (D.holdMax - D.holdMin)) * S.hold);
+        if (S.habit === 'mixedBeat') this.holdWait = [4, 10, 20][Math.floor(this.rand() * 3)];
+        if (S.habit === 'quickRelease' && this.cameFromDash) this.holdWait = Math.floor(this.rand() * 3);
         if (me.serving) this.holdWait += 20;
       }
-      if (g.tick - this.holdStart < this.holdWait) return none;
+      if (g.tick - this.holdStart < this.holdWait) {
+        if (!this.powerAim || g.tick - this.holdStart > 3) return none;
+        const opp = g.players[1 - this.idx];
+        return { mx: -me.side, mz: opp.z > 0 ? -1 : 1, a: false, b: false };
+      }
+      this.powerAim = false;
       this.holdStart = -1;
       this.buildShotPlan(g);
       return this.plan.shift() ?? none;
@@ -125,13 +138,26 @@ export class CpuPlayer {
       if (dist > reachable + 0.4 && dist < reachable * C.DASH_MULT + 1 && this.rand() < this.diff.dash * S.dash * 0.25 && me.state === 'walk') {
         a = true; // dash
       }
+      // crowding the net: charge down anything slow
+      if (S.habit === 'netRush' && me.state === 'walk' && Math.abs(me.x) < 3 && dist > 0.8 && Math.hypot(d.vx, d.vz) < 14 && this.rand() < 0.3) a = true;
       if (!this.triedSS && timeToArrive <= 4 && dist < C.CATCH_RADIUS) {
         this.triedSS = true;
-        if (this.rand() < this.diff.supersonic * S.supersonic) a = true;
+        let ss = this.diff.supersonic * S.supersonic;
+        if (S.habit === 'desperate' && g.score[this.idx] < g.score[1 - this.idx]) ss *= 2;
+        if (S.habit === 'counter' && d.kind === 'super') ss *= 3;
+        if (this.rand() < ss) {
+          a = true;
+          // a tap while moving is a dash: the power-shot players plant their feet, and aim the shot (see hold)
+          if (S.supersonic > 1) { this.powerAim = this.rand() < 0.65; return { mx: 0, mz: 0, a, b: false }; }
+        }
         else if (this.rand() < this.diff.variety * 0.15 * S.block) b = true; // block toss for a super
       }
     }
     
+    // lives on the dash: takes it for any gap a dash would not badly overshoot, chasing the disc or getting home
+    if (S.habit === 'quickRelease' && me.state === 'walk' && (mx || mz) && Math.hypot(mx ? dx : 0, mz ? dz : 0) > me.speed * C.DASH_MULT * C.DASH_TIME * 0.64
+      && d.mode !== 'lob' && (!urgent || timeToArrive > 14) && this.rand() < this.diff.dash * 0.25) a = true;
+
     return { mx, mz, a, b };
   }
 
@@ -139,15 +165,25 @@ export class CpuPlayer {
     const me = g.players[this.idx];
     const opp = g.players[1 - this.idx];
     const fwd = -me.side;
-    const r = this.rand();
+    let r = this.rand();
     const V = this.diff.variety;
     const S = this.style;
     // shares of the roll: toss, then curve, then lob, then plain throws
     const toss = V * 0.12 * S.toss;
     const curve = toss + V * 0.23 * S.curve;
     const lob = curve + V * 0.15 * S.lob;
+    if (S.habit === 'noRepeat') {
+      const kind = () => (r < toss ? 'toss' : r < curve ? 'curve' : r < lob ? 'lob' : 'throw');
+      for (let n = 0; n < 4 && this.shots.length === 2 && this.shots.every((k) => k === kind()); n++) r = this.rand();
+      this.shots = [...this.shots, kind()].slice(-2);
+    }
+    if (S.habit === 'tossDeep' && !me.charged && opp.x * opp.side > 5.8 && this.rand() < 0.35) {
+      this.plan.push({ mx: -fwd, mz: 0, a: false, b: true });
+      return;
+    }
     // Aim away from the opponent.
-    const away = opp.z > 0.5 ? -1 : opp.z < -0.5 ? 1 : this.rand() < 0.5 ? -1 : 1;
+    let away = opp.z > 0.5 ? -1 : opp.z < -0.5 ? 1 : this.rand() < 0.5 ? -1 : 1;
+    if (this.style.habit === 'sideToSide' && this.lastAim) away = -this.lastAim;
 
     if (!me.charged && r < toss) {
       // self toss to charge a super
@@ -157,6 +193,7 @@ export class CpuPlayer {
     if (r < curve) {
       // curve: vertical then forward + A
       const v = away;
+      this.lastAim = -away; // a curve swings out, then breaks back across
       for (let i = 0; i < 3; i++) this.plan.push({ mx: 0, mz: v, a: false, b: false });
       this.plan.push({ mx: fwd, mz: 0, a: true, b: false });
       return;
@@ -166,6 +203,7 @@ export class CpuPlayer {
       return;
     }
     const angled = this.rand() < S.angle;
+    if (angled) this.lastAim = away;
     this.plan.push({ mx: fwd, mz: angled ? away : 0, a: true, b: false });
   }
 }
