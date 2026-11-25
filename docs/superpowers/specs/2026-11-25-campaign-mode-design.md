@@ -107,7 +107,7 @@ A skateboarder dude, 80s style, on a rocket-powered hoverboard, super quick with
 - **Stats, boss:** speed 8.9, power 25.4, curve 0.7, reach 0.9. **Unlocked:** speed 8.2, power 24.0, curve 0.7, reach 0.9. Both are starting points; the unlocked version must land in 40 to 60% against the roster. Weak curve and short reach are how you beat him: angles and wide shots.
 - **Supers:** AFTERBURNER (`rush`, 1.42), HALFPIPE (`wave`, 1.06), lob CRATER OLLIE (`quake`, radius 1.1, stun 0.3). All existing super types.
 - **Second gear (boss only):** after losing a set he lights the rockets for the rest of the match: speed +4%, self-toss chance 2x, hold times 0.7x, bigger flames, a one-time banner. The speed change happens in the sim at set end, from a boss flag set at match creation; no other mode sets it.
-- **Hover:** art is drawn standing on the board. Code lifts the sprite about 0.25 m above its shadow, bobs it, leans it into movement and draws thruster flames. No run cycle needed; run uses the idle pose.
+- **Hover:** art is drawn standing on the board. Code lifts the sprite about 0.25 m above its shadow, bobs it, leans it into movement and draws thruster flames. No run cycle; run uses a glide pose from clip B.
 - **Unlock:** beating him with any fighter makes him playable in VS CPU, 2P and online. Saved in the existing unlock save as earned; never sold, and never counted in the Full Roster or "all 8 unlocked" text. Before that, his card is a silhouette named ??? with no stats or supers and the line BEAT THE CAMPAIGN, and FIGHTER UPGRADES skips him. VS CPU random opponents and the demo include him only once unlocked. [Call]
 - **Achievement:** NO RIVALS keeps counting the original 7 rivals; Jett is left out. [Seen] Once unlocked, Jett earns upgrades and achievements like everyone else, and his own NO RIVALS needs any 7 of the original 8. [Call]
 - **Online:** an older build does not know Jett, so a match must not start with him unless both builds do; the player sees why. [Call]
@@ -154,7 +154,7 @@ Each fighter appears alone in the ending shot. Rival scenes: existing portraits,
 
 | When | What | Count |
 |---|---|---|
-| Gameplay stage | Jett: reference sheet, start image, portrait, clips A, B, C, D (no run) | 3 images, 4 clips |
+| Gameplay stage | Jett (`queue/batch07.md`): reference sheet (the portrait is cut from it), start image, clips A to E | 2 images, 5 clips |
 | Story stage | intro panels (8), Jett reveal panels (2), ending stills (8) | 18 images, 16:9 |
 | Last | ending videos from the approved stills, 720p, 16:9, 8 s | 8 clips |
 
