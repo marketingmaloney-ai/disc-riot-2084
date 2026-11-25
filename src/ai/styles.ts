@@ -1,0 +1,28 @@
+/** Habits that go beyond the numbers; see CpuPlayer. */
+export type Habit =
+  | 'none' | 'noRepeat' | 'quickRelease' | 'desperate' | 'netRush' | 'sideToSide' | 'tossDeep' | 'mixedBeat' | 'counter' | 'boss';
+
+/** How a fighter likes to play. Difficulty sets skill, style sets habits; multipliers scale the difficulty's own dials. */
+export interface CpuStyle {
+  home: number; // m from the net where it waits
+  follow: number; // how much it shadows the disc sideways while waiting
+  dash: number; // x willingness to dash
+  supersonic: number; // x chance to try a timed power shot
+  block: number; // x chance to pop a shot up for a super
+  hold: number; // x time held before throwing
+  error: number; // x aim error on returns
+  toss: number; // x self-toss share
+  curve: number; // x curve share
+  lob: number; // x lob share
+  angle: number; // share of plain throws aimed at an angle
+  habit: Habit;
+}
+
+/** The original CPU, before fighters had styles. */
+export const NEUTRAL: CpuStyle = {
+  home: 5.2, follow: 0.35, dash: 1, supersonic: 1, block: 1, hold: 1, error: 1, toss: 1, curve: 1, lob: 1, angle: 0.6, habit: 'none',
+};
+
+export const STYLES: Record<string, CpuStyle> = {};
+
+export const styleFor = (id: string): CpuStyle => STYLES[id] ?? NEUTRAL;

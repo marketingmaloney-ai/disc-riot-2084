@@ -1,6 +1,7 @@
 import { deflect } from '../sim/game';
 import * as C from '../sim/constants';
 import type { GameState, InputFrame } from '../sim/types';
+import { NEUTRAL, styleFor, type CpuStyle } from './styles';
 
 export interface Difficulty {
   reaction: number; // ticks before reacting to a new throw
@@ -29,7 +30,10 @@ export class CpuPlayer {
   private holdStart = -1;
   private holdWait = 0;
 
-  constructor(public idx: 0 | 1, public diff: Difficulty, seed = 1234) {
+  private style: CpuStyle = NEUTRAL;
+
+  /** `forced`: play this style instead of the fighter's own. */
+  constructor(public idx: 0 | 1, public diff: Difficulty, seed = 1234, private forced?: CpuStyle) {
     this.rngState = seed >>> 0;
   }
 
@@ -43,6 +47,8 @@ export class CpuPlayer {
 
   think(g: GameState): InputFrame {
     const me = g.players[this.idx];
+    this.style = this.forced ?? styleFor(me.charId);
+    const S = this.style;
     const d = g.disc;
     const none: InputFrame = { mx: 0, mz: 0, a: false, b: false };
     if (g.phase !== 'play') { this.plan = []; this.holdStart = -1; return none; }
@@ -54,7 +60,7 @@ export class CpuPlayer {
       if (this.holdStart < 0) {
         this.holdStart = g.tick;
         const D = this.diff;
-        this.holdWait = Math.floor(D.holdMin + this.rand() * (D.holdMax - D.holdMin));
+        this.holdWait = Math.floor((D.holdMin + this.rand() * (D.holdMax - D.holdMin)) * S.hold);
         if (me.serving) this.holdWait += 20;
       }
       if (g.tick - this.holdStart < this.holdWait) return none;
@@ -72,13 +78,13 @@ export class CpuPlayer {
       // Harder shots are harder to read: error grows with speed, curve and supers.
       const spd = Math.hypot(d.vx, d.vz);
       const read = 1 + Math.abs(d.az) / 22 + Math.max(0, spd - 18) / 10 + (d.kind === 'super' ? 0.3 : 0);
-      this.aimErr = (this.rand() * 2 - 1) * this.diff.error * read;
+      this.aimErr = (this.rand() * 2 - 1) * this.diff.error * S.error * read;
       this.triedSS = false;
     }
     if (d.mode === 'held' || d.mode === 'dead') this.lastThrowTick = -1;
 
-    let tx = me.side * 5.2;
-    let tz = d.z * 0.35;
+    let tx = me.side * S.home;
+    let tz = d.z * S.follow;
     let urgent = false;
     let timeToArrive = 99;
 
@@ -116,13 +122,13 @@ export class CpuPlayer {
     if (urgent && d.mode !== 'lob') {
       const dist = Math.hypot(dx, dz);
       const reachable = me.speed * timeToArrive * C.DT;
-      if (dist > reachable + 0.4 && dist < reachable * C.DASH_MULT + 1 && this.rand() < this.diff.dash * 0.25 && me.state === 'walk') {
+      if (dist > reachable + 0.4 && dist < reachable * C.DASH_MULT + 1 && this.rand() < this.diff.dash * S.dash * 0.25 && me.state === 'walk') {
         a = true; // dash
       }
       if (!this.triedSS && timeToArrive <= 4 && dist < C.CATCH_RADIUS) {
         this.triedSS = true;
-        if (this.rand() < this.diff.supersonic) a = true;
-        else if (this.rand() < this.diff.variety * 0.15) b = true; // block toss for a super
+        if (this.rand() < this.diff.supersonic * S.supersonic) a = true;
+        else if (this.rand() < this.diff.variety * 0.15 * S.block) b = true; // block toss for a super
       }
     }
     
@@ -135,26 +141,31 @@ export class CpuPlayer {
     const fwd = -me.side;
     const r = this.rand();
     const V = this.diff.variety;
+    const S = this.style;
+    // shares of the roll: toss, then curve, then lob, then plain throws
+    const toss = V * 0.12 * S.toss;
+    const curve = toss + V * 0.23 * S.curve;
+    const lob = curve + V * 0.15 * S.lob;
     // Aim away from the opponent.
     const away = opp.z > 0.5 ? -1 : opp.z < -0.5 ? 1 : this.rand() < 0.5 ? -1 : 1;
 
-    if (!me.charged && r < V * 0.12) {
+    if (!me.charged && r < toss) {
       // self toss to charge a super
       this.plan.push({ mx: -fwd, mz: 0, a: false, b: true });
       return;
     }
-    if (r < V * 0.35) {
+    if (r < curve) {
       // curve: vertical then forward + A
       const v = away;
       for (let i = 0; i < 3; i++) this.plan.push({ mx: 0, mz: v, a: false, b: false });
       this.plan.push({ mx: fwd, mz: 0, a: true, b: false });
       return;
     }
-    if (r < V * 0.5 && opp.x * opp.side < 5.5) {
+    if (r < lob && opp.x * opp.side < 5.5) {
       this.plan.push({ mx: 0, mz: away, a: false, b: true });
       return;
     }
-    const angled = this.rand() < 0.6;
+    const angled = this.rand() < S.angle;
     this.plan.push({ mx: fwd, mz: angled ? away : 0, a: true, b: false });
   }
 }
