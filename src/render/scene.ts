@@ -7,13 +7,14 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import type { GameEvent, GameState, Player } from '../sim/types';
 import { buildArena, type ArenaDef, type ArenaView } from './arena';
 import { frameRect, loadCharacterArt, type CharacterArt } from './characterArt';
-import { charById } from '../sim/characters';
+import { charById, JETT } from '../sim/characters';
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const PLAYER_HEIGHT = 3.0;
 const INK_PAD = 7; // atlas px of padding around each packed frame (the packer leaves 8 px clear)
 const INK_PX = 7; // outline thickness in atlas px
 const TRAIL_STEP = 1 / 60; // seconds of game time between trail samples
+const HOVER_Y = 0.25; // m Jett's board floats above its shadow
 const RUN_TO_IDLE = 0.12; // seconds of standing still before the run cycle gives way to idle
 
 class PlayerView {
@@ -24,6 +25,8 @@ class PlayerView {
   tex: THREE.Texture;
   anim = 'idle';
   animT = 0;
+  flames: THREE.Sprite[] = []; // Jett's rocket (outer, inner); fighters without one have none
+  lean = 0;
   constructor(public art: CharacterArt, public side: number, auraColor: string) {
     this.tex = art.texture.clone();
     this.tex.needsUpdate = true;
@@ -215,6 +218,7 @@ class PlayerView {
     this.hop = 0;
   }
   dispose() {
+    for (const f of this.flames) (f.material as THREE.Material).dispose();
     this.tex.dispose(); // this fighter's own texture object (the atlas image is shared and cached)
     (this.sprite.material as THREE.Material).dispose();
     this.shadow.geometry.dispose();
@@ -264,6 +268,8 @@ function glowTexture() {
   _glow = new THREE.CanvasTexture(c);
   return _glow;
 }
+
+const flameMaterial = (color: string) => new THREE.SpriteMaterial({ map: glowTexture(), color: new THREE.Color(color).multiplyScalar(2.2), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, toneMapped: false });
 
 interface Particle { alive: boolean; x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; max: number; color: THREE.Color; size: number }
 
@@ -508,12 +514,13 @@ export class GameRenderer {
     const [built, arts] = await Promise.all([buildArena(arena), Promise.all([loadCharacterArt(p1), loadCharacterArt(p2)])]);
     if (gen !== this.setupGen) return false;
     if (this.arena) { this.scene.remove(this.arena.group); disposeTree(this.arena.group); }
-    for (const p of this.players) { this.scene.remove(p.sprite, p.shadow, p.aura, p.halo); p.dispose(); }
+    for (const p of this.players) { this.scene.remove(p.sprite, p.shadow, p.aura, p.halo, ...p.flames); p.dispose(); }
     this.arena = built;
     this.scene.add(this.arena.group);
     (this.scene.fog as THREE.Fog).color.set(arena.sky[1]);
     this.players = arts.map((a, i) => new PlayerView(a, i === 0 ? -1 : 1, charById(i === 0 ? p1 : p2).colors.primary));
-    for (const p of this.players) this.scene.add(p.halo, p.sprite, p.shadow, p.aura);
+    [p1, p2].forEach((id, i) => { if (id === JETT.id) this.players[i].flames = [new THREE.Sprite(flameMaterial('#ff5a1f')), new THREE.Sprite(flameMaterial('#bff4ff'))]; });
+    for (const p of this.players) this.scene.add(p.halo, p.sprite, p.shadow, p.aura, ...p.flames);
     return true;
   }
 
@@ -572,11 +579,38 @@ export class GameRenderer {
           this.particles.burst(e.x!, 0.1, e.z!, '#f0b98a', 40, 5, 0.4, 0.6);
           this.shake = Math.max(this.shake, 0.25);
           break;
+        case 'gear': {
+          const b = g.players[e.p!];
+          this.shake = Math.max(this.shake, 0.6);
+          this.particles.burst(b.x, 0.4, b.z, '#ff7a2f', 120, 13, 0.55, 1.0);
+          this.particles.burst(b.x, 0.4, b.z, '#bff4ff', 50, 9, 0.4, 0.7);
+          break;
+        }
         case 'block':
           this.particles.burst(e.x!, 1.2, e.z!, '#19e6ff', 20, 5);
           break;
       }
     }
+  }
+
+  /** Jett floats: the board bobs above its shadow, leans into the turn, and the rocket burns behind the tail. */
+  private hover(v: PlayerView, p: Player, g: GameState, x: number, z: number, dt: number) {
+    const gear = g.gear && p.idx === 1;
+    const y = HOVER_Y + 0.05 * Math.sin(this.time * 3.2);
+    v.sprite.position.y += y;
+    const down = p.state === 'lose' || p.state === 'knock';
+    const push = p.state === 'dash' ? 1 : p.moving ? 0.45 : 0;
+    const want = down ? 0 : Math.max(-0.16, Math.min(0.16, (p.px - p.x) * 1.1));
+    v.lean += (want - v.lean) * Math.min(1, dt * 10);
+    const len = (down ? 0.35 : 0.75 + push * 0.9) * (gear ? 1.7 : 1) * (1 + 0.14 * Math.sin(this.time * 47) + 0.08 * Math.sin(this.time * 83));
+    v.flames.forEach((f, k) => {
+      const l = len * (k ? 0.55 : 1), h = (k ? 0.16 : 0.34) * (gear ? 1.35 : 1);
+      f.scale.set(l, h, 1);
+      // the tail is behind the way they face; the flame's near edge sits on the nozzle
+      f.position.set(x + v.side * (0.62 + l * 0.32), y + 0.14, z - 0.02);
+      f.renderOrder = 9 + Math.round(z * 10);
+    });
+    if (gear && dt > 0 && Math.random() < dt * 22) this.particles.burst(x + v.side * 0.9, y + 0.15, z, '#ff7a2f', 2, 2.5, 0.28, 0.35);
   }
 
   render(g: GameState, alpha: number, dt: number) {
@@ -593,6 +627,7 @@ export class GameRenderer {
       if (!v) return;
       const x = lerp(p.px, p.x, alpha), z = lerp(p.pz, p.z, alpha);
       v.sprite.position.set(x, v.hop, z);
+      if (v.flames.length) this.hover(v, p, g, x, z, dt);
       v.shadow.position.set(x, 0.01, z);
       v.aura.position.set(x, 0, z - 0.05);
       v.halo.position.set(x, 0, z - 0.1);
@@ -606,6 +641,7 @@ export class GameRenderer {
       const anim = this.animFor(p, g);
       v.setFrame(anim, dt, anim !== v.lastWant);
       v.lastWant = anim;
+      if (v.flames.length) (v.sprite.material as THREE.SpriteMaterial).rotation = v.lean;
       if (v.pop > 0) {
         // catch impact: a quick squash that springs back
         const k = v.pop * Math.cos(v.pop * 9);
