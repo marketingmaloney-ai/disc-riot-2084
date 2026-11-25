@@ -579,7 +579,7 @@ async function charSelect(startId?: string) {
     const w = (v: number, lo: number, hi: number) => Math.min(100, Math.max(8, Math.round(((v - lo) / (hi - lo)) * 75 + 20)));
     const bar = (v: number, lo: number, hi: number, bonus: number) =>
       `<div class="bar"><i style="width:${w(v, lo, hi)}%"></i>${bonus > 0 ? `<em style="width:${w(v * (1 + bonus), lo, hi) - w(v, lo, hi)}%"></em>` : ''}</div>`;
-    panel.innerHTML = secret ? `<div class="cs-name p1c">???</div><div class="cs-lock"><div class="cs-lock-h">LOCKED</div><div>BEAT THE <b>CAMPAIGN</b> TO UNLOCK</div></div>` : `<div class="cs-name ${who ? 'p2c' : 'p1c'}">${ch.name}</div>
+    panel.innerHTML = secret ? `<div class="cs-name ${who ? 'p2c' : 'p1c'}">???</div><div class="cs-lock"><div class="cs-lock-h">LOCKED</div><div>BEAT THE <b>CAMPAIGN</b> TO UNLOCK</div></div>` : `<div class="cs-name ${who ? 'p2c' : 'p1c'}">${ch.name}</div>
       ${locked ? '' : `<div class="cs-nation">${ch.nation} · ${ch.tagline.toUpperCase()}</div>`}${campaignPick && !locked ? `<div class="cs-prog">${progressLine(ch.id)}</div>` : ''}
       <div class="stats"><span>SPEED</span>${bar(ch.speed, 6, 8.6, SC.ATTR_SPEED * lv.speed)}<span>POWER</span>${bar(ch.power, 20, 26, SC.ATTR_POWER * lv.power)}<span>TECHNIQUE</span>${bar(ch.curve, 0.6, 1.6, SC.ATTR_TECH_CURVE * lv.technique)}<span>REFLEX</span>${bar(ch.reach ?? 1, 0.8, 1.3, SC.ATTR_REFLEX_REACH * lv.reflex)}</div>
       ${locked ? lockBox(ch.id) : `<div class="cs-supers">${superNames(ch).map((nm, k) => `<div><kbd>${['A', '↑↓+A', 'B'][k]}</kbd><b>${nm}</b></div>`).join('')}</div>`}`;
@@ -723,7 +723,7 @@ function scene(kind: SceneKind, id: string, then: () => void) {
   const run = getRun(id);
   if (kind !== 'ending' && run?.seen.includes(kind)) { then(); return; }
   if (kind !== 'ending') markSeen(id, kind);
-  playScene({ show, setInput: (h) => { onMenuInput = h; }, sound: (n) => audio.play(n), has: (p) => shipped.has(p) }, kind, id, then);
+  playScene({ show, setInput: (h) => { onMenuInput = h; }, sound: (n) => audio.play(n), has: (p) => shipped.has(p), muted: () => audio.muted }, kind, id, then);
 }
 
 async function ladderScreen(id: string, mv?: LadderMove) {
@@ -774,7 +774,11 @@ function campaignFight(id: string) {
 
 function campaignEnding(id: string) {
   const unlocked = campaignBossNew;
+  // an ending video brings its own sound; the still plays over the title music
+  if (shipped.has(`assets/story/${id}/ending.mp4`)) audio.stopMusic();
+  else audio.startTitleMusic();
   scene('ending', id, () => {
+    audio.startTitleMusic();
     if (!unlocked) { modeScreen(); return; }
     void cardVisual(BOSS_ID).then((v) => {
       audio.play('super');
@@ -1092,7 +1096,7 @@ function showResults() {
   }
   if (campaign && campaignMove) {
     const id = campaign.id, mv = campaignMove;
-    const go = once(() => { audio.startTitleMusic(); void startDemo(); if (mv.cleared) campaignEnding(id); else ladderScreen(id, mv); });
+    const go = once(() => { if (!mv.cleared) audio.startTitleMusic(); void startDemo(); if (mv.cleared) campaignEnding(id); else ladderScreen(id, mv); });
     menu(info, [
       { label: 'CONTINUE', action: go },
       ...(pts > 0 && !mv.cleared ? [{ label: `SPEND ${pts} UPGRADE POINT${pts > 1 ? 'S' : ''}`, action: once(() => { audio.startTitleMusic(); void startDemo(); openUpgrades(() => ladderScreen(id, mv), id); }) }] : []),
@@ -1163,7 +1167,8 @@ if (params.get('room')) {
   const pick = params.get('p1') ?? 'vega';
   arenaIdx = Number(params.get('arena') ?? 0);
   void connectRoom(cleanCode(params.get('room')!), true).then(() => {
-    const auto = () => { if (link) { onlinePicked(pick); if (link.idx === 0) arenaChosen(); } };
+    // say hi first and give theirs time to arrive: picking Jett needs to know the other build has him
+    const auto = () => { link?.send({ t: 'hi', jett: true }); window.setTimeout(() => { if (link) { onlinePicked(pick); if (link.idx === 0) arenaChosen(); } }, 600); };
     if (link?.peer) auto();
     else if (link) link.onPeer = auto;
   });

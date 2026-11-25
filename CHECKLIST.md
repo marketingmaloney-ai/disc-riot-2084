@@ -144,3 +144,11 @@ Order and frames: idle(4) run(6) dash(3) hold(2) throw(3) lob(2) block(2) knock(
 - **S2 (2026-09-28 to 09-29):** Reviewed batch01-04; interim then real art; balance passes 1 and 2; progression; video-to-sprite pipeline; Roxy/Brick full sets from Flow videos; character sounds; all 4 backdrops; phone fixes; per-arena music; human assists; toss lock; `PROJECT_MEMORY.md`.
 - **S3 (2026-09-29):** Checklist cleanup: brought every section up to date with the code and git history, marked batch04 superseded, recorded the "no Gemini API, Flow only" decision, removed the reference to the missing `PLAN.md`.
 - **S4 (2026-09-29, Mac session):** Visual audit (full code read, atlas edge scan, headless-Chrome playtest at iPhone size). Fixed the backdrop hiding back-court fighters, touch controls over menus, and cut-off one-shot animations. Then, from Brice's iPhone screenshot, the glass barrier so back-row fighters don't read as standing in the crowd. Remaining findings listed under Phase 4 "Visual audit".
+
+## Campaign mode (branch `campaign-mode`, 2026-11-25; not on `main` until the owner OKs launch)
+- [x] CPU styles, Jett Riot (boss and unlock), ladder and saves, tuning, screens, stories
+- [x] Story art: 16 fighter panels and 2 boss reveals (`queue/batch08.md`, `build_story.py`), approved by the owner
+- [x] Whole-branch review (Antigravity): unlocked Jett rebalanced, phone ladder layout, ending video sound and mute, small fixes
+- [ ] Owner plays full runs on iPhone
+- [ ] Merge to `main` (public launch, owner's OK only)
+- [ ] Ending videos: 8 clips from the ending stills, dropped in as `public/assets/story/<id>/ending.mp4`

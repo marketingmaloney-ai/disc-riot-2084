@@ -115,6 +115,12 @@ Companion docs in this repo: `CHECKLIST.md` (task status and resume protocol), `
 - Menus work on phones; the play area no longer shrinks after rotation; there are no ghost fighters.
 - The game is playable end to end on desktop and iPhone.
 
+## Campaign mode (2026-11-25, branch `campaign-mode`)
+- Spec and plan: `docs/superpowers/specs/2026-11-25-campaign-mode-design.md`, `docs/superpowers/plans/2026-11-25-campaign-mode.md`. Where they differ, the code and `BALANCE.md` win.
+- Seven fighters, then the boss Jett Riot; lose and you drop a level. Rules and saves `src/meta/campaign.ts` (key `discriot2084.campaign.v1`), screens `src/ui/campaign.ts`, scenes `src/ui/story.ts`, copy `src/meta/stories.ts`, CPU styles `src/ai/styles.ts`.
+- Jett is in `JETT`, not `CHARACTERS`; beating him unlocks him, he is never sold.
+- Dev shortcut: `?campaign=vega&level=8`.
+
 ## App store release (prepared 2026-10-16)
 - Capacitor 8 wraps the game: `ios/` (Swift Package Manager, no CocoaPods) and `android/`. App ID `com.maloneymarketing.discriot2084`; name "Disc Riot 2084"; free, no ads, no purchases, no data collected.
 - Landscape only, full screen (iOS status bar hidden; Android immersive), iPhone-only (no iPad screenshots needed), export-compliance flag set.

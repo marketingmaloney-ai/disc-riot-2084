@@ -18,6 +18,7 @@ export interface SceneHost {
   setInput: (h: ((e: { ok: boolean; back: boolean }) => void) | null) => void;
   sound: (name: string) => void;
   has: (path: string) => boolean; // does this build ship that asset
+  muted?: () => boolean; // the game's sound is off
 }
 
 /** What a scene shows. Art that isn't in the build falls back to the fighters' portraits. */
@@ -63,7 +64,7 @@ export function playScene(host: SceneHost, kind: SceneKind, id: string, onDone: 
   const text = s.querySelector('.st-text') as HTMLElement;
   let stop = () => {};
   const runner = new SceneRunner(sceneSteps(kind, id, host.has), (step, line, first) => {
-    if (first) { stop(); s.classList.toggle('low', !!step.low); stop = paintArt(art, step); host.sound(kind === 'reveal' ? 'super' : 'confirm'); }
+    if (first) { stop(); s.classList.toggle('low', !!step.low); stop = paintArt(art, step, !!host.muted?.()); host.sound(kind === 'reveal' ? 'super' : 'confirm'); }
     const who = line.who ? charById(line.who) : null;
     const right = !!who && step.portraits.length > 1 && step.portraits[1] === line.who;
     text.innerHTML = who
@@ -78,7 +79,7 @@ export function playScene(host: SceneHost, kind: SceneKind, id: string, onDone: 
 }
 
 /** Show a step's picture (or portraits, or video over its still). Returns a stop function. */
-function paintArt(art: HTMLElement, step: Step): () => void {
+function paintArt(art: HTMLElement, step: Step, muted: boolean): () => void {
   art.innerHTML = '';
   if (!step.image && !step.video) {
     art.className = 'st-art faces';
@@ -102,7 +103,7 @@ function paintArt(art: HTMLElement, step: Step): () => void {
   }
   if (!step.video) return () => {};
   const v = document.createElement('video');
-  Object.assign(v, { src: step.video, playsInline: true, preload: 'auto', controls: false });
+  Object.assign(v, { src: step.video, playsInline: true, preload: 'auto', controls: false, muted });
   v.setAttribute('playsinline', '');
   // whatever stops it playing, the still underneath carries the ending
   v.onerror = () => v.remove();

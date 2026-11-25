@@ -114,7 +114,7 @@ export const CHARACTERS: CharacterDef[] = [
 /** The campaign boss. Not in CHARACTERS: everything that means "the eight fighters" stays right by default. */
 export const JETT: CharacterDef = {
   id: 'jett', name: 'JETT RIOT', nation: 'VENICE BEACH', tagline: 'Gravity Is for Losers',
-  speed: 8.2, power: 24.0, curve: 0.7, reach: 0.9,
+  speed: 8.2, power: 24.0, curve: 0.7, reach: 0.78,
   supers: [{ name: 'AFTERBURNER', kind: 'rush', speed: 1.42 }, { name: 'HALFPIPE', kind: 'wave', speed: 1.06 }],
   lobSuper: { name: 'CRATER OLLIE', kind: 'quake', radius: 1.1, stun: 0.3 },
   colors: { primary: '#ff3355', secondary: '#e8eef5', skin: '#d99a6c', hair: '#f5d98a' },

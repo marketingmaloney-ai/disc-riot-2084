@@ -95,3 +95,6 @@ zara    median 14  p90 22  over 60: 0%
 win rate by level: 100% 100% 95% 82% 82% 71% 53% 52%
 ```
 The starting numbers in the design doc were far too hard (most runs never ended: level 7 and the boss were won 12-25%). A stand-in is not a person; the iPhone play-test decides.
+
+## Unlocked Jett (2026-11-25, branch campaign-mode)
+The spec's starting reach (0.9) made him win 72% of 640 hard-vs-hard matches. Reach 0.78, with speed 8.2 and power 24.0 kept, gives 51% of 960 (vega 58, kaito 48, roxy 49, brick 52, nova 63, diesel 49, saki 60, zara 32). Re-measure with `JETT=60 npx vitest run src/sim/jett-balance.test.ts --silent=false` (fails outside 40 to 60%). The boss fight has its own stats and did not change.
