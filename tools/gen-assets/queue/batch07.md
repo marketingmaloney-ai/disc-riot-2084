@@ -1,5 +1,5 @@
 # batch07: Jett Riot, the campaign boss (`jett`)
-STATUS: PARTIAL, 7.1 generated 2026-11-25, ref_v4 picked by Jarvis, waiting for Brice (local branch `campaign-mode` only; do NOT push, the repo is public)
+STATUS: GENERATED 2026-11-25 via Google Flow (Claude in Chrome). Local branch `campaign-mode` only; do NOT push. Clip E rejected (extra engine, mustache); defeat is cut from clip D.
 
 Order matters. Stop after step 1 and after step 2 for the director's OK, so no videos get made from a bad drawing.
 1. **Reference sheet** (Nano Banana 2 or Pro, 16:9). Make about 3. Save as `tools/gen-assets/raw/jett/ref_v1.png`, `_v2`, `_v3`. The character-select portrait is cut from its front view.

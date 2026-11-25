@@ -1120,6 +1120,172 @@
           "figure": "largest"
         }
       }
+    },
+    "jett": {
+      "ref": "raw/jett/ref_v4.jpg",
+      "heightScale": 1.1,
+      "anims": {
+        "idle": {
+          "video": "raw/jett/vid_A_v1.mp4",
+          "fps": 12,
+          "frames": [
+            44,
+            45,
+            46,
+            47,
+            48,
+            49,
+            48,
+            47,
+            46,
+            45
+          ],
+          "playFps": 6,
+          "refFrame": 0,
+          "figure": "largest"
+        },
+        "run": {
+          "video": "raw/jett/vid_B_v1.mp4",
+          "fps": 12,
+          "frames": [
+            66,
+            67,
+            68,
+            69,
+            68,
+            67
+          ],
+          "playFps": 8,
+          "refFrame": 0,
+          "figure": "largest"
+        },
+        "dash": {
+          "video": "raw/jett/vid_B_v1.mp4",
+          "fps": 12,
+          "frames": [
+            66,
+            65,
+            63,
+            50,
+            53,
+            56,
+            63,
+            66
+          ],
+          "playFps": 14,
+          "refFrame": 0,
+          "figure": "largest"
+        },
+        "hold": {
+          "video": "raw/jett/vid_C_v1.mp4",
+          "fps": 12,
+          "frames": [
+            10,
+            11,
+            12,
+            13,
+            14,
+            13,
+            12,
+            11
+          ],
+          "playFps": 8,
+          "refFrame": 0,
+          "figure": "largest"
+        },
+        "throw": {
+          "video": "raw/jett/vid_A_v1.mp4",
+          "fps": 12,
+          "frames": [
+            34,
+            35,
+            36,
+            37,
+            38,
+            39
+          ],
+          "playFps": 20,
+          "refFrame": 0,
+          "figure": "largest"
+        },
+        "lob": {
+          "video": "raw/jett/vid_C_v1.mp4",
+          "fps": 12,
+          "frames": [
+            14,
+            16,
+            17,
+            18,
+            19,
+            21,
+            23
+          ],
+          "playFps": 14,
+          "refFrame": 0,
+          "figure": "largest"
+        },
+        "block": {
+          "video": "raw/jett/vid_C_v1.mp4",
+          "fps": 12,
+          "frames": [
+            57,
+            58,
+            59,
+            60,
+            62
+          ],
+          "playFps": 14,
+          "refFrame": 0,
+          "figure": "largest"
+        },
+        "knock": {
+          "video": "raw/jett/vid_D_v1.mp4",
+          "fps": 12,
+          "frames": [
+            14,
+            15,
+            16,
+            18,
+            20,
+            23,
+            26
+          ],
+          "playFps": 10,
+          "refFrame": 0,
+          "figure": "largest"
+        },
+        "win": {
+          "video": "raw/jett/vid_A_v1.mp4",
+          "fps": 12,
+          "frames": [
+            51,
+            52,
+            53,
+            54,
+            56,
+            58,
+            60,
+            64
+          ],
+          "playFps": 6,
+          "refFrame": 0,
+          "figure": "largest"
+        },
+        "lose": {
+          "video": "raw/jett/vid_D_v1.mp4",
+          "fps": 12,
+          "frames": [
+            33,
+            35,
+            36,
+            37,
+            38
+          ],
+          "playFps": 3,
+          "refFrame": 0,
+          "figure": "largest"
+        }
+      }
     }
   },
   "arenas": {
