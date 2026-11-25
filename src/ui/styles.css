@@ -550,3 +550,5 @@ body { font-family: 'Orbitron', 'Arial Black', sans-serif; color: #fff; }
 .st-skip { position: absolute; top: max(12px, 2vh); right: max(16px, 3vw); z-index: 2; }
 .st-tap { position: absolute; right: max(16px, 3vw); bottom: max(10px, 2vh); font-size: 12px; opacity: 0.7; letter-spacing: 0.1em; }
 @media (prefers-reduced-motion: reduce) { .st-art.panel img, .st-face, .st-bubble { animation: none; } }
+.fs-hint { font-size: clamp(10px, 1.6vw, 15px); letter-spacing: 0.08em; opacity: 0.85; }
+.fs-hint b { color: var(--yellow); }
