@@ -12,3 +12,6 @@ function load(): Promise<Set<string>> {
 export async function hasAsset(url: string): Promise<boolean> {
   return (await load()).has(url);
 }
+
+/** Everything in the manifest. */
+export const assetList = async (): Promise<string[]> => [...(await load())];

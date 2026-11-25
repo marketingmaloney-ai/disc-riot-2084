@@ -20,6 +20,7 @@ import {
 import { CpuPlayer, DIFFICULTIES } from './ai/cpu';
 import { BOSS_LEVEL, getRun, LEVELS, markSeen, opponent, recordResult, startRun, type LadderMove } from './meta/campaign';
 import { ladderHtml, nextMatch, progressLine, resultLines } from './ui/campaign';
+import { assetList } from './render/assets';
 import { playScene, type SceneKind } from './ui/story';
 import {
   connectedPads, endTick, GamepadSource, KeyboardSource, MenuInput, MergedSource,
@@ -721,12 +722,15 @@ function campaignPicked(id: string) {
   ], campaignSelect);
 }
 
+let shipped = new Set<string>(); // assets in this build, loaded at start so a scene can begin inside the tap
+void assetList().then((l) => { shipped = new Set(l); });
+
 /** A story scene, the first time this run reaches it. */
 function scene(kind: SceneKind, id: string, then: () => void) {
   const run = getRun(id);
   if (kind !== 'ending' && run?.seen.includes(kind)) { then(); return; }
   if (kind !== 'ending') markSeen(id, kind);
-  playScene({ show, setInput: (h) => { onMenuInput = h; }, sound: (n) => audio.play(n) }, kind, id, then);
+  playScene({ show, setInput: (h) => { onMenuInput = h; }, sound: (n) => audio.play(n), has: (p) => shipped.has(p) }, kind, id, then);
 }
 
 async function ladderScreen(id: string, mv?: LadderMove) {
