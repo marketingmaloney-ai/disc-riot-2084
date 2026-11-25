@@ -1,6 +1,6 @@
 # Campaign mode: design
 
-Status: DRAFT, waiting for Brice's approval. No product code before that.
+Status: APPROVED by Brice, 2026-11-25.
 Tags: **[Brice]** his decision. **[Seen]** Jarvis proposed it in chat and Brice did not object. **[Call]** Jarvis's call, first shown here.
 
 ## 1. Intent
