@@ -505,3 +505,34 @@ body { font-family: 'Orbitron', 'Arial Black', sans-serif; color: #fff; }
 
 /* Jett before he's unlocked: a silhouette */
 .secret img { filter: brightness(0) drop-shadow(0 0 6px rgba(255, 51, 85, 0.8)); }
+
+/* campaign ladder */
+.cs-prog { color: var(--yellow); font-weight: 900; letter-spacing: 0.08em; font-size: clamp(9px, 1.2vw, 15px); margin-top: 0.4vh; }
+.ladder { display: flex; gap: 4vw; align-items: center; justify-content: center; width: 100%; height: 100%; padding: max(10px, 2vh) 12vw max(10px, 2vh) 12vw; box-sizing: border-box; }
+.ld-list { display: flex; flex-direction: column; gap: 0.7vh; flex: 1 1 0; max-width: 460px; }
+.ld-row { display: flex; align-items: center; gap: 10px; height: 10.2vh; max-height: 62px; min-height: 30px; padding: 0 12px; background: rgba(10, 4, 30, 0.72); border: 1px solid rgba(255, 255, 255, 0.16); transform: skewX(-8deg); opacity: 0.75; }
+.ld-row > * { transform: skewX(8deg); }
+.ld-row i { font-style: normal; font-weight: 900; width: 1.2em; color: var(--cyan); font-size: clamp(11px, 1.6vw, 20px); }
+.ld-row b { flex: 1; font-size: clamp(11px, 1.6vw, 20px); letter-spacing: 0.06em; }
+.ld-row em { font-style: normal; font-size: clamp(8px, 1vw, 13px); letter-spacing: 0.1em; opacity: 0.8; }
+.ld-face { position: relative; width: 8.4vh; max-width: 52px; min-width: 26px; height: 92%; overflow: hidden; }
+.ld-face img { position: absolute; left: 50%; top: -6%; height: 190%; width: auto; transform: translateX(-50%); }
+.ld-row.done { opacity: 0.5; }
+.ld-row.done b { text-decoration: line-through; text-decoration-color: var(--pink); }
+.ld-row.now { opacity: 1; border-color: var(--yellow); box-shadow: 0 0 18px rgba(255, 230, 0, 0.55); background: rgba(70, 20, 90, 0.85); }
+.ld-row.boss b, .ld-row.boss em { color: #ff3355; }
+.ld-row.came-up { animation: ld-up 0.6s cubic-bezier(0.2, 1.4, 0.4, 1); }
+.ld-row.came-down { animation: ld-down 0.6s ease-out; }
+@keyframes ld-up { from { transform: skewX(-8deg) translateY(120%); opacity: 0; } }
+@keyframes ld-down { 0% { transform: skewX(-8deg) translateY(-120%); opacity: 0; } 60% { transform: skewX(-8deg) translateY(6%); } }
+.ld-side { display: flex; flex-direction: column; align-items: center; gap: 1.2vh; flex: 0 0 auto; }
+.ld-h { font-family: 'Russo One', sans-serif; font-size: clamp(18px, 3vw, 40px); color: var(--yellow); text-shadow: 3px 3px 0 var(--pink); letter-spacing: 0.08em; }
+.ld-card { width: min(20vw, 30vh, 220px); }
+@media (max-height: 520px) { .ld-side .sub { font-size: 11px; margin: 0; } .ld-side .menu { gap: 5px; } }
+
+/* nine modes don't fit one column on a phone */
+@media (max-height: 520px) {
+  .screen.modes .menu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 14px; width: min(86vw, 720px); }
+  .screen.modes .menu .btn { width: 100%; min-width: 0; font-size: clamp(12px, 2vw, 17px); padding: 9px 8px; }
+  .screen.modes .menu .btn:first-child { grid-column: 1 / -1; }
+}

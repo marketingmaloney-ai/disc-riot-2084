@@ -15,9 +15,12 @@ import { frameDataURL, loadCharacterArt, uiImageURL } from './render/characterAr
 import { winQuote } from './ui/victory';
 import {
   buy, earnUnlock, fighterProduct, initStore, isLockedFighter, isUnlocked, LOCKED_FIGHTERS, priceOf, restorePurchases,
-  ROSTER_PRODUCT, storeAvailable, unlockedBy, allUnlocked, BOSS_ID, playable, rivalPool,
+  ROSTER_PRODUCT, storeAvailable, unlockedBy, allUnlocked, BOSS_ID, playable, rivalPool, earnBoss,
 } from './meta/store';
 import { CpuPlayer, DIFFICULTIES } from './ai/cpu';
+import { BOSS_LEVEL, getRun, LEVELS, markSeen, opponent, recordResult, startRun, type LadderMove } from './meta/campaign';
+import { ladderHtml, nextMatch, progressLine, resultLines } from './ui/campaign';
+import { playScene, type SceneKind } from './ui/story';
 import {
   connectedPads, endTick, GamepadSource, KeyboardSource, MenuInput, MergedSource,
   P1_KEYS, P2_KEYS, SOLO_KEYS, type InputSource,
@@ -78,6 +81,13 @@ let waitingToGo = false; // host: arena chosen, waiting for the opponent's fight
 let votes = { me: false, them: false }; // rematch
 let resultsShown = false;
 let challenge: string | null = null; // VS CPU: the locked fighter to beat on HARD (picked from the select screen)
+// campaign: whose run is being played, and how the last match moved it (recorded the moment the match ends)
+let campaign: { id: string } | null = null;
+let campaignPick = false; // the select screen is choosing a campaign fighter
+let campaignMove: LadderMove | null = null;
+let campaignBossNew = false; // this clear unlocked Jett
+/** A campaign match is on the court and undecided: leaving it counts as a loss. */
+const campaignLive = () => !!campaign && !demo && !campaignMove && !!game && game.phase !== 'matchEnd';
 const hype = new Hype();
 let timeScale = 1; // < 1 during a slow-motion finish
 let slowUntil = 0;
@@ -100,8 +110,13 @@ async function startMatch(p1: string, p2: string, arena: number, ctrls: [Control
   audio.setCharacters([p1, p2]);
   const online = !isDemo && mode === 'online' && !!link;
   audio.setHuman(!isDemo && mode === '1p' ? 0 : online ? link!.idx : -1);
-  game = createGame(p1, p2, courtRules(ARENAS[arena].id), upgraded ? [charProfile(p1).levels] : [], [ctrls[0].kind === 'human', ctrls[1].kind === 'human']);
-  tracker = upgraded ? new MatchTracker(0, p1, p2, ARENAS[arena].id, difficulty) : null;
+  const run = !isDemo && campaign ? getRun(campaign.id) : null;
+  const lvl = run ? LEVELS[run.level - 1] : null;
+  const opp = lvl?.opp ?? 0;
+  campaignMove = null;
+  campaignBossNew = false;
+  game = createGame(p1, p2, courtRules(ARENAS[arena].id), upgraded ? [charProfile(p1).levels, { speed: opp, power: opp, technique: opp, reflex: opp }] : [], [ctrls[0].kind === 'human', ctrls[1].kind === 'human'], !!run && run.level === BOSS_LEVEL);
+  tracker = upgraded ? new MatchTracker(0, p1, p2, ARENAS[arena].id, lvl?.band ?? difficulty) : null;
   newAchievements = [];
   acc = 0;
   const gen = matchGen;
@@ -113,7 +128,7 @@ async function startMatch(p1: string, p2: string, arena: number, ctrls: [Control
   netBuffer = [];
   if (!isDemo) {
     const lbl = (c: Controller, i: number) =>
-      c.kind === 'cpu' ? `CPU · ${difficulty.toUpperCase()}` : online ? (i === link!.idx ? 'YOU' : 'RIVAL · ONLINE') : `PLAYER ${i + 1}`;
+      c.kind === 'cpu' ? (run ? (run.level === BOSS_LEVEL ? 'THE BOSS' : `LEVEL ${run.level}`) : `CPU · ${difficulty.toUpperCase()}`) : online ? (i === link!.idx ? 'YOU' : 'RIVAL · ONLINE') : `PLAYER ${i + 1}`;
     hud.setup(game, [lbl(ctrls[0], 0), lbl(ctrls[1], 1)]);
     hudEl.classList.remove('hidden');
     touchWanted = ctrls[0].kind === 'human' && ctrls[0].src instanceof MergedSource;
@@ -165,9 +180,11 @@ function beginVersus() {
   }
   // dev play-testing: &auto=1 hands Player 1 to a hard CPU (the match still runs as a real VS CPU game)
   const auto = import.meta.env.DEV && new URLSearchParams(location.search).has('auto');
+  const run = campaign ? getRun(campaign.id) : null;
+  const cpuDiff = run ? LEVELS[run.level - 1].diff : DIFFICULTIES[difficulty];
   const ctrls: [Controller, Controller] = [
     auto ? { kind: 'cpu', ai: new CpuPlayer(0, DIFFICULTIES.hard, 77) } : { kind: 'human', src: s1 },
-    mode === '1p' ? { kind: 'cpu', ai: new CpuPlayer(1, DIFFICULTIES[difficulty], (Math.random() * 1e9) | 0) } : { kind: 'human', src: s2 },
+    mode === '1p' ? { kind: 'cpu', ai: new CpuPlayer(1, cpuDiff, (Math.random() * 1e9) | 0) } : { kind: 'human', src: s2 },
   ];
   clearScreens();
   void startMatch(picks[0], picks[1], arenaIdx, ctrls, false);
@@ -204,7 +221,11 @@ function tick() {
       hud.events(game.events, game);
       const unlocked = tracker?.onEvents(game.events, game);
       if (unlocked) newAchievements = unlocked;
-      if (game.events.some((e) => e.type === 'matchEnd')) window.setTimeout(showResults, 1600);
+      if (game.events.some((e) => e.type === 'matchEnd')) {
+        // the ladder moves now, not on the results screen: closing the app in between must not undo a win
+        if (campaign && !campaignMove) settleCampaign(game.matchWinner === 0);
+        window.setTimeout(showResults, 1600);
+      }
     }
   }
 }
@@ -309,6 +330,7 @@ function getStoreReturnUrl(): string {
   return DEFAULT_STORE_URL;
 }
 function returnToStore() {
+  if (campaignLive()) { confirmQuit(() => { location.href = getStoreReturnUrl(); }); return; }
   audio.play('back');
   location.href = getStoreReturnUrl();
 }
@@ -363,6 +385,7 @@ function menu(el: HTMLElement, items: { label: string; action: () => void }[], b
 }
 
 function titleScreen() {
+  campaign = null;
   hudEl.classList.add('hidden');
   audio.startTitleMusic();
   const s = show(`
@@ -383,8 +406,11 @@ async function refreshArtBadge(el: HTMLElement) {
 
 function modeScreen() {
   challenge = null;
-  const s = show(`<div class="title-h">SELECT MODE</div>`);
+  campaign = null;
+  campaignPick = false;
+  const s = show(`<div class="title-h">SELECT MODE</div>`, 'modes');
   menu(s, [
+    { label: 'CAMPAIGN', action: () => campaignSelect() },
     { label: 'VS CPU', action: () => { mode = '1p'; difficultyScreen(); } },
     { label: '2 PLAYER VERSUS', action: () => { mode = '2p'; shareScreen = false; if (touch) twoPlayerScreen(); else void charSelect(); } },
     { label: 'ONLINE VERSUS', action: () => onlineScreen() },
@@ -522,7 +548,7 @@ async function charSelect(startId?: string) {
     <div class="cs-dots"></div>
     <div class="menu cs-go"><button class="btn sel">SELECT</button></div>
     <div class="hint">←→ / SWIPE TO BROWSE · ENTER / Ⓐ SELECT · ESC / Ⓑ BACK</div>`, 'cs-screen');
-  const ROSTER = playable(); // the eight, then Jett
+  const ROSTER = campaignPick ? CHARACTERS : playable(); // the eight, then Jett (who can't run his own campaign)
   const visuals = await Promise.all(ROSTER.map((c) => cardVisual(c.id)));
   const n = ROSTER.length;
   const main = s.querySelector('.cs-main') as HTMLElement;
@@ -538,7 +564,7 @@ async function charSelect(startId?: string) {
   const title = s.querySelector('[data-t]')!;
   const paint = (dir = 0) => {
     title.textContent = who === 0
-      ? (challenge ? `CHALLENGE ${charById(challenge).name.split(' ')[0]} · PICK YOUR FIGHTER` : mode === '2p' ? 'PLAYER 1 · SELECT' : 'SELECT YOUR FIGHTER')
+      ? (challenge ? `CHALLENGE ${charById(challenge).name.split(' ')[0]} · PICK YOUR FIGHTER` : mode === '2p' ? 'PLAYER 1 · SELECT' : campaignPick ? 'CAMPAIGN · PICK YOUR FIGHTER' : 'SELECT YOUR FIGHTER')
       : 'PLAYER 2 · SELECT';
     const i = cursor[who];
     const ch = ROSTER[i];
@@ -560,7 +586,7 @@ async function charSelect(startId?: string) {
     const bar = (v: number, lo: number, hi: number, bonus: number) =>
       `<div class="bar"><i style="width:${w(v, lo, hi)}%"></i>${bonus > 0 ? `<em style="width:${w(v * (1 + bonus), lo, hi) - w(v, lo, hi)}%"></em>` : ''}</div>`;
     panel.innerHTML = secret ? `<div class="cs-name p1c">???</div><div class="cs-lock"><div class="cs-lock-h">LOCKED</div><div>BEAT THE <b>CAMPAIGN</b> TO UNLOCK</div></div>` : `<div class="cs-name ${who ? 'p2c' : 'p1c'}">${ch.name}</div>
-      ${locked ? '' : `<div class="cs-nation">${ch.nation} · ${ch.tagline.toUpperCase()}</div>`}
+      ${locked ? '' : `<div class="cs-nation">${ch.nation} · ${ch.tagline.toUpperCase()}</div>`}${campaignPick && !locked ? `<div class="cs-prog">${progressLine(ch.id)}</div>` : ''}
       <div class="stats"><span>SPEED</span>${bar(ch.speed, 6, 8.6, SC.ATTR_SPEED * lv.speed)}<span>POWER</span>${bar(ch.power, 20, 26, SC.ATTR_POWER * lv.power)}<span>TECHNIQUE</span>${bar(ch.curve, 0.6, 1.6, SC.ATTR_TECH_CURVE * lv.technique)}<span>REFLEX</span>${bar(ch.reach ?? 1, 0.8, 1.3, SC.ATTR_REFLEX_REACH * lv.reflex)}</div>
       ${locked ? lockBox(ch.id) : `<div class="cs-supers">${superNames(ch).map((nm, k) => `<div><kbd>${['A', '↑↓+A', 'B'][k]}</kbd><b>${nm}</b></div>`).join('')}</div>`}`;
     panel.classList.remove('in'); void panel.offsetWidth; panel.classList.add('in');
@@ -569,7 +595,7 @@ async function charSelect(startId?: string) {
   // Locked fighter: how to unlock, a one-tap challenge (VS CPU) and, in the apps, the purchase buttons
   const lockBox = (id: string) => {
     const nm = charById(id).name.split(' ')[0];
-    const canChallenge = mode === '1p' && who === 0;
+    const canChallenge = mode === '1p' && who === 0 && !campaignPick;
     return `<div class="cs-lock"><div class="cs-lock-h">LOCKED</div><div>BEAT ${nm} ON <b>HARD</b> IN VS CPU TO UNLOCK</div>
       <div class="cs-lock-btns">
         ${canChallenge ? `<button class="mini hot" data-act="challenge">CHALLENGE ${nm}</button>` : ''}
@@ -602,6 +628,7 @@ async function charSelect(startId?: string) {
       return;
     }
     audio.play('confirm');
+    if (campaignPick) { campaignPicked(ROSTER[cursor[0]].id); return; }
     if (mode === 'online') { onlinePicked(ROSTER[cursor[0]].id); return; }
     if (who === 0 && mode === '2p') { picks[0] = ROSTER[cursor[0]].id; who = 1; paint(); return; }
     if (who === 0) {
@@ -649,6 +676,115 @@ async function charSelect(startId?: string) {
     if (e.ok) confirm();
     if (e.back) goBack();
   };
+}
+
+// ---------------------------------------------------------------- campaign
+/** Run `fn` only the first time (a double tap must not act twice). */
+function once(fn: () => void) { let done = false; return () => { if (!done) { done = true; fn(); } }; }
+
+function settleCampaign(won: boolean) {
+  if (!campaign || campaignMove) return;
+  campaignMove = recordResult(campaign.id, won);
+  if (campaignMove.cleared) campaignBossNew = earnBoss();
+}
+
+/** Leaving a campaign match counts as a loss: say so first. */
+function confirmQuit(quit: () => void) {
+  if (!paused) paused = true;
+  const s = show(`<div class="title-h">QUIT THE MATCH?</div><div class="sub">QUITTING COUNTS AS A LOSS</div>`, 'clear');
+  const back = () => { paused = false; clearScreens(); };
+  menu(s, [
+    { label: 'KEEP PLAYING', action: back },
+    { label: 'QUIT', action: once(() => { settleCampaign(false); quit(); }) },
+  ], back);
+}
+
+function campaignSelect() {
+  mode = '1p';
+  shareScreen = false;
+  campaign = null;
+  campaignPick = true;
+  void charSelect();
+}
+
+function campaignPicked(id: string) {
+  const run = getRun(id);
+  const fresh = () => { startRun(id); scene('intro', id, () => ladderScreen(id)); };
+  if (!run) { fresh(); return; }
+  const s = show(`<div class="title-h">${charById(id).name}</div><div class="sub">${progressLine(id)}</div>`);
+  menu(s, [
+    { label: `CONTINUE · LEVEL ${run.level}`, action: () => ladderScreen(id) },
+    { label: 'NEW RUN', action: () => {
+      const c = show(`<div class="title-h">START OVER?</div><div class="sub">THIS RUN'S PROGRESS WILL BE LOST</div>`);
+      menu(c, [{ label: 'KEEP MY RUN', action: () => campaignPicked(id) }, { label: 'START OVER', action: once(fresh) }], () => campaignPicked(id));
+    } },
+  ], campaignSelect);
+}
+
+/** A story scene, the first time this run reaches it. */
+function scene(kind: SceneKind, id: string, then: () => void) {
+  const run = getRun(id);
+  if (kind !== 'ending' && run?.seen.includes(kind)) { then(); return; }
+  if (kind !== 'ending') markSeen(id, kind);
+  playScene({ show, setInput: (h) => { onMenuInput = h; }, sound: (n) => audio.play(n) }, kind, id, then);
+}
+
+async function ladderScreen(id: string, mv?: LadderMove) {
+  campaignPick = false;
+  const run = getRun(id);
+  if (!run) { modeScreen(); return; }
+  const ids = [...run.order, BOSS_ID];
+  const thumbs = Object.fromEntries(await Promise.all(ids.map(async (c) => [c, await cardVisual(c)] as const)));
+  const m = nextMatch(id);
+  const hidden = m.foe !== BOSS_ID ? false : !isUnlocked(BOSS_ID) && run.level < BOSS_LEVEL;
+  const s = show(`<div class="ladder">
+    <div class="ld-list">${ladderHtml(id, thumbs)}</div>
+    <div class="ld-side">
+      <div class="ld-h">${m.level === BOSS_LEVEL ? 'THE BOSS' : `LEVEL ${m.level}`}</div>
+      <div class="card p2 ld-card ${hidden ? 'secret' : ''}" style="--cc:${charById(m.foe).colors.primary}">${thumbs[m.foe]}<div class="nm">${m.foeName}</div></div>
+      <div class="sub">${m.arenaName}</div>
+    </div></div>`, 'ladder-screen');
+  // slide the marker from the old level to the new one
+  const row = (n: number) => s.querySelector(`[data-n="${n}"]`);
+  if (mv && mv.from !== mv.to) {
+    row(mv.to)?.classList.add(mv.to > mv.from ? 'came-up' : 'came-down');
+    audio.play(mv.to > mv.from ? 'charge' : 'drop');
+  }
+  const side = s.querySelector('.ld-side') as HTMLElement;
+  const pts = freePoints(charProfile(id));
+  menu(side, [
+    { label: 'FIGHT', action: once(() => campaignFight(id)) },
+    ...(pts > 0 ? [{ label: `SPEND ${pts} POINT${pts > 1 ? 'S' : ''}`, action: () => openUpgrades(() => void ladderScreen(id), id) }] : []),
+  ], campaignSelect);
+}
+
+function campaignFight(id: string) {
+  const run = getRun(id);
+  if (!run) { modeScreen(); return; }
+  const go = () => {
+    campaign = { id };
+    campaignPick = false;
+    mode = '1p';
+    challenge = null;
+    picks = [id, opponent(run)];
+    arenaIdx = LEVELS[run.level - 1].arena;
+    void vsScreen();
+  };
+  if (run.level === BOSS_LEVEL) scene('reveal', id, go);
+  else if (run.level === BOSS_LEVEL - 1) scene('rival', id, go);
+  else go();
+}
+
+function campaignEnding(id: string) {
+  const unlocked = campaignBossNew;
+  scene('ending', id, () => {
+    if (!unlocked) { modeScreen(); return; }
+    void cardVisual(BOSS_ID).then((v) => {
+      audio.play('super');
+      const s = show(`<div class="title-h">JETT RIOT UNLOCKED</div><div class="card p1" style="width:min(24vw,200px)">${v}<div class="nm">${charById(BOSS_ID).name}</div></div><div class="sub">PLAY HIM IN VS CPU, 2 PLAYER AND ONLINE</div>`);
+      menu(s, [{ label: 'CONTINUE', action: modeScreen }], modeScreen);
+    });
+  });
 }
 
 // ---------------------------------------------------------------- unlock fighters
@@ -897,7 +1033,7 @@ function togglePause() {
     const s = show(`<div class="title-h">PAUSED</div>`, 'clear');
     menu(s, [
       { label: 'RESUME', action: () => { paused = false; clearScreens(); } },
-      { label: 'QUIT TO TITLE', action: () => { paused = false; void startDemo(); titleScreen(); } },
+      { label: 'QUIT TO TITLE', action: () => { if (campaignLive()) { confirmQuit(() => { paused = false; void startDemo(); titleScreen(); }); return; } paused = false; void startDemo(); titleScreen(); } },
       { label: '← BACK TO 3D STORE', action: () => returnToStore() },
     ], () => { paused = false; clearScreens(); });
   } else clearScreens();
@@ -911,13 +1047,14 @@ function showResults() {
   const headline = me < 0 ? `PLAYER ${wi + 1} WINS` : wi === me ? 'YOU WIN!' : 'YOU LOSE';
   // VS CPU on HARD: beating a locked fighter unlocks them
   const foe = picks[1];
-  const earned = mode === '1p' && wi === 0 && difficulty === 'hard' && isLockedFighter(foe) && earnUnlock(foe);
+  const earned = !campaign && mode === '1p' && wi === 0 && difficulty === 'hard' && isLockedFighter(foe) && earnUnlock(foe);
   const unlockHtml = earned
     ? `<div class="vic-unlock"><span>NEW FIGHTER UNLOCKED</span><b>${charById(foe).name}</b></div>`
     : mode === '1p' && wi !== 0 && challenge && !isUnlocked(challenge)
       ? `<div class="vic-unlock miss"><span>SO CLOSE</span><b>BEAT ${charById(challenge).name.split(' ')[0]} ON HARD TO UNLOCK</b></div>`
       : '';
   if (earned) { audio.play('super'); challenge = null; }
+  const lines = campaign && campaignMove ? resultLines(campaignMove, wi === 0) : null;
   const st = hype.stats;
   const shortName = (p: number) => charById(game.players[p].charId).name.split(' ')[0];
   const stats = [
@@ -939,7 +1076,7 @@ function showResults() {
         <div class="winner">${w.name}</div>
         <div class="vic-quote">“${winQuote(w.id)}”</div>
         <div class="vic-sets">SETS ${game.sets[0]} - ${game.sets[1]}</div>
-        ${unlockHtml}
+        ${lines ? `<div class="vic-unlock ${wi === 0 ? '' : 'miss'}"><span>${lines.sub}</span><b>${lines.head}</b></div>` : unlockHtml}
         <div class="vic-stats">${stats}</div>
         ${ach}
       </div>
@@ -952,6 +1089,15 @@ function showResults() {
     menu(info, [
       { label: 'REMATCH', action: () => { votes.me = true; link?.send({ t: 'again' }); s.querySelector('.menu .btn')!.textContent = votes.them ? 'STARTING…' : 'WAITING FOR OPPONENT…'; maybeRematch(); } },
       { label: 'LEAVE', action: () => leaveOnline() },
+    ]);
+    return;
+  }
+  if (campaign && campaignMove) {
+    const id = campaign.id, mv = campaignMove;
+    const go = once(() => { audio.startTitleMusic(); void startDemo(); if (mv.cleared) campaignEnding(id); else ladderScreen(id, mv); });
+    menu(info, [
+      { label: 'CONTINUE', action: go },
+      ...(pts > 0 && !mv.cleared ? [{ label: `SPEND ${pts} UPGRADE POINT${pts > 1 ? 'S' : ''}`, action: once(() => { audio.startTitleMusic(); void startDemo(); openUpgrades(() => ladderScreen(id, mv), id); }) }] : []),
     ]);
     return;
   }
@@ -1022,6 +1168,12 @@ if (params.get('room')) {
     if (link?.peer) auto();
     else if (link) link.onPeer = auto;
   });
+} else if (import.meta.env.DEV && params.get('campaign')) {
+  // dev: ?campaign=vega&level=8 jumps into that run
+  const id = params.get('campaign')!;
+  const run = startRun(id);
+  run.level = Math.max(1, Math.min(BOSS_LEVEL, Number(params.get('level') ?? 1)));
+  void ladderScreen(id);
 } else if (params.get('quick')) {
   picks = [params.get('p1') ?? 'vega', params.get('p2') ?? 'roxy'];
   arenaIdx = Number(params.get('arena') ?? 0);
