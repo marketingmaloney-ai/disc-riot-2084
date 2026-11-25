@@ -97,6 +97,24 @@
   "assets/sfx/roxy/lose.mp3",
   "assets/sfx/roxy/shout.mp3",
   "assets/sfx/roxy/throw.mp3",
-  "assets/sfx/roxy/win.mp3"
+  "assets/sfx/roxy/win.mp3",
+  "assets/story/brick/ending.jpg",
+  "assets/story/brick/intro.jpg",
+  "assets/story/diesel/ending.jpg",
+  "assets/story/diesel/intro.jpg",
+  "assets/story/jett/reveal1.jpg",
+  "assets/story/jett/reveal2.jpg",
+  "assets/story/kaito/ending.jpg",
+  "assets/story/kaito/intro.jpg",
+  "assets/story/nova/ending.jpg",
+  "assets/story/nova/intro.jpg",
+  "assets/story/roxy/ending.jpg",
+  "assets/story/roxy/intro.jpg",
+  "assets/story/saki/ending.jpg",
+  "assets/story/saki/intro.jpg",
+  "assets/story/vega/ending.jpg",
+  "assets/story/vega/intro.jpg",
+  "assets/story/zara/ending.jpg",
+  "assets/story/zara/intro.jpg"
  ]
 }

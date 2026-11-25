@@ -8,7 +8,11 @@ import { charById, JETT } from '../sim/characters';
  * Tap to advance, SKIP to leave. Whatever goes wrong (art missing, a video that won't play), the run goes on.
  */
 export type SceneKind = 'intro' | 'rival' | 'reveal' | 'ending';
-export interface Step { image?: string; video?: string; portraits: string[]; lines: Line[] }
+export interface Step {
+  image?: string; video?: string; portraits: string[]; lines: Line[];
+  /** The payoff is at the bottom of the art (rockets, skates, the frozen board): caption on top, pan down to it. */
+  low?: boolean;
+}
 export interface SceneHost {
   show: (html: string, cls?: string) => HTMLElement;
   setInput: (h: ((e: { ok: boolean; back: boolean }) => void) | null) => void;
@@ -20,12 +24,16 @@ export interface SceneHost {
 export function sceneSteps(kind: SceneKind, id: string, has: (path: string) => boolean): Step[] {
   const s = STORIES[id];
   const own = (p: string) => (has(p) ? p : undefined);
-  if (kind === 'reveal') return BOSS_REVEAL.map((lines, i) => ({ image: own(`assets/story/jett/reveal${i + 1}.jpg`), portraits: [JETT.id], lines }));
+  if (kind === 'reveal') return BOSS_REVEAL.map((lines, i) => {
+    const image = own(`assets/story/jett/reveal${i + 1}.jpg`);
+    return { image, portraits: [JETT.id], lines, low: !!image };
+  });
   if (!s) return [];
   if (kind === 'rival') return [{ portraits: [id, RIVALS[id]], lines: s.rival }];
   const dir = `assets/story/${id}/`;
   if (kind === 'intro') return [{ image: own(dir + 'intro.jpg'), portraits: [id], lines: s.intro }];
-  return [{ image: own(dir + 'ending.jpg'), video: own(dir + 'ending.mp4'), portraits: [id], lines: s.ending }];
+  const image = own(dir + 'ending.jpg');
+  return [{ image, video: own(dir + 'ending.mp4'), portraits: [id], lines: s.ending, low: !!image && !!s.endingLow }];
 }
 
 /** Walks the lines of a scene; `done` runs exactly once, however it ends. */
@@ -55,7 +63,7 @@ export function playScene(host: SceneHost, kind: SceneKind, id: string, onDone: 
   const text = s.querySelector('.st-text') as HTMLElement;
   let stop = () => {};
   const runner = new SceneRunner(sceneSteps(kind, id, host.has), (step, line, first) => {
-    if (first) { stop(); stop = paintArt(art, step); host.sound(kind === 'reveal' ? 'super' : 'confirm'); }
+    if (first) { stop(); s.classList.toggle('low', !!step.low); stop = paintArt(art, step); host.sound(kind === 'reveal' ? 'super' : 'confirm'); }
     const who = line.who ? charById(line.who) : null;
     const right = !!who && step.portraits.length > 1 && step.portraits[1] === line.who;
     text.innerHTML = who

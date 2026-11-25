@@ -30,6 +30,14 @@ describe('scenes', () => {
     expect(sceneSteps('ending', 'nova', all)[0]).toMatchObject({ video: 'assets/story/nova/ending.mp4', image: 'assets/story/nova/ending.jpg' });
     expect(sceneSteps('ending', 'nova', (p) => p.endsWith('.jpg'))[0]).toMatchObject({ video: undefined, image: 'assets/story/nova/ending.jpg' });
   });
+  it('panels whose payoff is at the bottom keep it clear of the caption', () => {
+    expect(sceneSteps('reveal', 'vega', all).map((s) => s.low)).toEqual([true, true]);
+    expect(CHARACTERS.filter((c) => sceneSteps('ending', c.id, all)[0]?.low).map((c) => c.id).sort()).toEqual(['nova', 'zara']);
+    expect(sceneSteps('intro', 'nova', all)[0].low).toBeFalsy();
+    // portraits stand at the bottom already, so the caption stays where it was
+    expect(sceneSteps('reveal', 'vega', none).some((s) => s.low)).toBe(false);
+    expect(sceneSteps('ending', 'nova', none)[0].low).toBeFalsy();
+  });
   it('tap through every line of every step, then finish once', () => {
     const steps = sceneSteps('reveal', 'vega', all);
     const seen: string[] = []; let done = 0;

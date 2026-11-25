@@ -2,7 +2,7 @@ import { JETT } from '../sim/characters';
 
 /** One beat: a caption, or a speech bubble when `who` is set. */
 export interface Line { who?: string; text: string }
-export interface Story { intro: Line[]; rival: [Line, Line]; ending: Line[] }
+export interface Story { intro: Line[]; rival: [Line, Line]; ending: Line[]; endingLow?: boolean }
 const say = (who: string, text: string): Line => ({ who, text });
 const cap = (text: string): Line => ({ text });
 
@@ -31,6 +31,7 @@ export const STORIES: Record<string, Story> = {
     intro: [cap('SELENE CITY. Her crew built the best thrusters on the moon. Jett built a hoverboard out of them.'), say('nova', 'Those are ours. I am taking them off your board one bolt at a time.')],
     rival: [say('nova', 'Fastest hands on Earth? Cute planet.'), say('kaito', 'Faster than light. Ask around.')],
     ending: [cap('Four bolts, two skates, one very clear night.'), say('nova', 'See you on the dark side. I will be the streak.')],
+    endingLow: true,
   },
   diesel: {
     intro: [cap('MEXICO CITY. The Riot has an anthem. He wrote it. His name is nowhere on it.'), say('diesel', 'You play my song every night. Tonight you pay the band.')],
@@ -46,6 +47,7 @@ export const STORIES: Record<string, Story> = {
     intro: [cap('SIBERIA. She is the only one who ever took a set off Jett Riot. He had it erased.'), say('zara', 'You can delete the score. You cannot delete me.')],
     rival: [say('zara', 'Your tricks need someone to fall for them.'), say('saki', 'And walls need somewhere to stand.')],
     ending: [cap('His board is still here. It just will not be going anywhere until spring.'), say('zara', 'Put that in the record book.')],
+    endingLow: true,
   },
 };
 
