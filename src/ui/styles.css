@@ -257,18 +257,6 @@ body { font-family: 'Orbitron', 'Arial Black', sans-serif; color: #fff; }
 /* Over a live match (pause menu) the HUD's player name sits where BACK goes: drop BACK below the name block. */
 #hud:not(.hidden) ~ .back-btn { top: calc(max(10px, env(safe-area-inset-top)) + 15vh); }
 
-.store-btn {
-  position: absolute; top: max(8px, env(safe-area-inset-top)); right: max(10px, env(safe-area-inset-right)); z-index: 60;
-  pointer-events: auto; font-family: 'Orbitron', sans-serif; font-weight: 900; font-size: 11px; letter-spacing: 0.08em;
-  color: #111; background: var(--yellow); border: 2px solid #fff; padding: 6px 11px; transform: skewX(-10deg);
-  box-shadow: 0 0 12px rgba(255, 230, 0, 0.6); text-decoration: none; cursor: pointer;
-}
-.store-btn:hover, .store-btn:active { background: #fff; color: #111; }
-/* During a live match, move next to the bottom-center pause button so Player 2's top-right score is unobstructed */
-#hud:not(.hidden) ~ .store-btn {
-  top: auto; right: auto; bottom: 8px; left: calc(50% + 26px);
-  font-size: 10px; padding: 5px 9px;
-}
 .controls-help { max-width: min(1000px, 92vw); }
 .controls-help span { overflow-wrap: anywhere; }
 @media (max-height: 520px) {
@@ -534,7 +522,7 @@ body { font-family: 'Orbitron', 'Arial Black', sans-serif; color: #fff; }
 @media (max-height: 520px) {
   .screen.modes .menu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 14px; width: min(86vw, 720px); }
   .screen.modes .menu .btn { width: 100%; min-width: 0; font-size: clamp(12px, 2vw, 17px); padding: 9px 8px; }
-  .screen.modes .menu .btn:first-child { grid-column: 1 / -1; }
+  .screen.modes .menu .btn:first-child, .screen.modes .menu .btn:last-child:nth-child(even) { grid-column: 1 / -1; }
 }
 
 /* story scenes */
@@ -562,5 +550,3 @@ body { font-family: 'Orbitron', 'Arial Black', sans-serif; color: #fff; }
 .st-skip { position: absolute; top: max(12px, 2vh); right: max(16px, 3vw); z-index: 2; }
 .st-tap { position: absolute; right: max(16px, 3vw); bottom: max(10px, 2vh); font-size: 12px; opacity: 0.7; letter-spacing: 0.1em; }
 @media (prefers-reduced-motion: reduce) { .st-art.panel img, .st-face, .st-bubble { animation: none; } }
-/* the 3D store button would sit on SKIP */
-#app:has(.screen.story) .store-btn { display: none; }
