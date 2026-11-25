@@ -7,6 +7,7 @@ export const WIN_QUOTES: Record<string, string[]> = {
   nova: ['See you on the dark side of the court.', 'Fastest wheels on the moon. And on this planet.'],
   diesel: ['Mic check: one, two... you lose.', 'Drop the beat. Drop the disc. Drop to the floor.'],
   saki: ['Now you see it... now you lost.', 'That was just the encore. You missed the show.'],
+  jett: ['Gravity is for losers. So are you.', 'They named it after me for a reason.'],
   zara: ['Nothing gets past me. Nothing.', 'Siberia was colder than your offense.'],
 };
 

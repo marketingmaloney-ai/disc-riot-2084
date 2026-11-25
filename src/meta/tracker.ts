@@ -1,3 +1,4 @@
+import { JETT } from '../sim/characters';
 import type { GameEvent, GameState } from '../sim/types';
 import { ACHIEVEMENTS, isDone, type Achievement } from './achievements';
 import { charProfile, saveProfile } from './progress';
@@ -85,7 +86,8 @@ export class MatchTracker {
       if (this.difficulty !== 'easy') s.winsNormal++;
       if (this.difficulty === 'hard') s.winsHard++;
       if (!s.arenasWon.includes(this.arenaId)) s.arenasWon.push(this.arenaId);
-      if (!s.rivalsBeaten.includes(this.oppId) && this.oppId !== this.charId) s.rivalsBeaten.push(this.oppId);
+      // Jett is not one of the seven rivals NO RIVALS counts
+      if (!s.rivalsBeaten.includes(this.oppId) && this.oppId !== this.charId && this.oppId !== JETT.id) s.rivalsBeaten.push(this.oppId);
     }
     const fresh = ACHIEVEMENTS.filter((a) => !cp.unlocked.includes(a.id) && isDone(a, s));
     for (const a of fresh) {

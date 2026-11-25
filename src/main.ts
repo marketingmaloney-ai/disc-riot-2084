@@ -15,7 +15,7 @@ import { frameDataURL, loadCharacterArt, uiImageURL } from './render/characterAr
 import { winQuote } from './ui/victory';
 import {
   buy, earnUnlock, fighterProduct, initStore, isLockedFighter, isUnlocked, LOCKED_FIGHTERS, priceOf, restorePurchases,
-  ROSTER_PRODUCT, storeAvailable, unlockedBy, allUnlocked,
+  ROSTER_PRODUCT, storeAvailable, unlockedBy, allUnlocked, BOSS_ID, playable, rivalPool,
 } from './meta/store';
 import { CpuPlayer, DIFFICULTIES } from './ai/cpu';
 import {
@@ -73,6 +73,7 @@ let link: RoomLink | null = null;
 let session: RollbackSession | null = null;
 let netBuffer: NetMsg[] = []; // match messages that arrive while this phone is still loading the arena
 let remotePick: string | null = null;
+let peerHasJett = false; // the other phone's build knows Jett (older builds would never start the match)
 let waitingToGo = false; // host: arena chosen, waiting for the opponent's fighter
 let votes = { me: false, them: false }; // rematch
 let resultsShown = false;
@@ -125,9 +126,10 @@ async function startMatch(p1: string, p2: string, arena: number, ctrls: [Control
 }
 
 function startDemo() {
-  const a = Math.floor(Math.random() * CHARACTERS.length);
-  const b = (a + 1 + Math.floor(Math.random() * (CHARACTERS.length - 1))) % CHARACTERS.length;
-  return startMatch(CHARACTERS[a].id, CHARACTERS[b].id, Math.floor(Math.random() * ARENAS.length), [
+  const pool = rivalPool();
+  const a = Math.floor(Math.random() * pool.length);
+  const b = (a + 1 + Math.floor(Math.random() * (pool.length - 1))) % pool.length;
+  return startMatch(pool[a], pool[b], Math.floor(Math.random() * ARENAS.length), [
     { kind: 'cpu', ai: new CpuPlayer(0, DIFFICULTIES.hard, 11) },
     { kind: 'cpu', ai: new CpuPlayer(1, DIFFICULTIES.hard, 29) },
   ], true);
@@ -504,6 +506,7 @@ async function cardVisual(id: string): Promise<string> {
 }
 
 async function charSelect(startId?: string) {
+  if (mode === 'online') link?.send({ t: 'hi', jett: true });
   audio.play('choose');
   // Carousel: one fighter at a time, big in the middle with their stats; arrows / swipe / ←→ to browse,
   // faded neighbours peek in at the edges so it's clear there are more.
@@ -519,16 +522,17 @@ async function charSelect(startId?: string) {
     <div class="cs-dots"></div>
     <div class="menu cs-go"><button class="btn sel">SELECT</button></div>
     <div class="hint">←→ / SWIPE TO BROWSE · ENTER / Ⓐ SELECT · ESC / Ⓑ BACK</div>`, 'cs-screen');
-  const visuals = await Promise.all(CHARACTERS.map((c) => cardVisual(c.id)));
-  const n = CHARACTERS.length;
+  const ROSTER = playable(); // the eight, then Jett
+  const visuals = await Promise.all(ROSTER.map((c) => cardVisual(c.id)));
+  const n = ROSTER.length;
   const main = s.querySelector('.cs-main') as HTMLElement;
   const panel = s.querySelector('.cs-panel') as HTMLElement;
   const peekL = s.querySelector('.cs-peek.l') as HTMLElement;
   const peekR = s.querySelector('.cs-peek.r') as HTMLElement;
   const dots = s.querySelector('.cs-dots') as HTMLElement;
   const goBtn = s.querySelector('.cs-go .btn') as HTMLElement;
-  dots.innerHTML = CHARACTERS.map(() => '<i></i>').join('');
-  const start = startId ? Math.max(0, CHARACTERS.findIndex((c) => c.id === startId)) : 0;
+  dots.innerHTML = ROSTER.map(() => '<i></i>').join('');
+  const start = startId ? Math.max(0, ROSTER.findIndex((c) => c.id === startId)) : 0;
   let cursor = [start, start === 1 ? 0 : 1];
   let who = 0; // which player is picking
   const title = s.querySelector('[data-t]')!;
@@ -537,14 +541,16 @@ async function charSelect(startId?: string) {
       ? (challenge ? `CHALLENGE ${charById(challenge).name.split(' ')[0]} · PICK YOUR FIGHTER` : mode === '2p' ? 'PLAYER 1 · SELECT' : 'SELECT YOUR FIGHTER')
       : 'PLAYER 2 · SELECT';
     const i = cursor[who];
-    const ch = CHARACTERS[i];
+    const ch = ROSTER[i];
     const locked = !isUnlocked(ch.id);
+    const secret = locked && ch.id === BOSS_ID; // Jett until you beat him: a silhouette and ???
     const cp = charProfile(ch.id);
     const badge = mode === '1p' ? `<div class="lvl">LV ${totalLevel(cp)}${freePoints(cp) > 0 ? ` <b>+${freePoints(cp)}</b>` : ''}</div>` : '';
     const tag = mode === '2p' ? `<div class="tag ${who ? 't2' : 't1'}">${who ? '2P' : '1P'}</div>` : '';
-    main.innerHTML = `<div class="card ${who ? 'p2' : 'p1'} ${locked ? 'locked' : ''} ${dir ? (dir > 0 ? 'in-r' : 'in-l') : ''}" style="--cc:${ch.colors.primary}">${visuals[i]}${locked ? '' : badge}${tag}${locked ? '<div class="lock">LOCKED</div>' : ''}</div>`;
-    peekL.innerHTML = visuals[(i + n - 1) % n];
-    peekR.innerHTML = visuals[(i + 1) % n];
+    main.innerHTML = `<div class="card ${who ? 'p2' : 'p1'} ${locked ? 'locked' : ''} ${secret ? 'secret' : ''} ${dir ? (dir > 0 ? 'in-r' : 'in-l') : ''}" style="--cc:${ch.colors.primary}">${visuals[i]}${locked ? '' : badge}${tag}${locked ? '<div class="lock">LOCKED</div>' : ''}</div>`;
+    const peek = (k: number) => (ROSTER[k].id === BOSS_ID && !isUnlocked(BOSS_ID) ? `<div class="secret">${visuals[k]}</div>` : visuals[k]);
+    peekL.innerHTML = peek((i + n - 1) % n);
+    peekR.innerHTML = peek((i + 1) % n);
     goBtn.textContent = locked ? 'LOCKED' : 'SELECT';
     goBtn.classList.toggle('off', locked);
     // base bar + bonus segment from upgrades (VS CPU only)
@@ -553,7 +559,7 @@ async function charSelect(startId?: string) {
     const w = (v: number, lo: number, hi: number) => Math.min(100, Math.max(8, Math.round(((v - lo) / (hi - lo)) * 75 + 20)));
     const bar = (v: number, lo: number, hi: number, bonus: number) =>
       `<div class="bar"><i style="width:${w(v, lo, hi)}%"></i>${bonus > 0 ? `<em style="width:${w(v * (1 + bonus), lo, hi) - w(v, lo, hi)}%"></em>` : ''}</div>`;
-    panel.innerHTML = `<div class="cs-name ${who ? 'p2c' : 'p1c'}">${ch.name}</div>
+    panel.innerHTML = secret ? `<div class="cs-name p1c">???</div><div class="cs-lock"><div class="cs-lock-h">LOCKED</div><div>BEAT THE <b>CAMPAIGN</b> TO UNLOCK</div></div>` : `<div class="cs-name ${who ? 'p2c' : 'p1c'}">${ch.name}</div>
       ${locked ? '' : `<div class="cs-nation">${ch.nation} · ${ch.tagline.toUpperCase()}</div>`}
       <div class="stats"><span>SPEED</span>${bar(ch.speed, 6, 8.6, SC.ATTR_SPEED * lv.speed)}<span>POWER</span>${bar(ch.power, 20, 26, SC.ATTR_POWER * lv.power)}<span>TECHNIQUE</span>${bar(ch.curve, 0.6, 1.6, SC.ATTR_TECH_CURVE * lv.technique)}<span>REFLEX</span>${bar(ch.reach ?? 1, 0.8, 1.3, SC.ATTR_REFLEX_REACH * lv.reflex)}</div>
       ${locked ? lockBox(ch.id) : `<div class="cs-supers">${superNames(ch).map((nm, k) => `<div><kbd>${['A', '↑↓+A', 'B'][k]}</kbd><b>${nm}</b></div>`).join('')}</div>`}`;
@@ -572,12 +578,12 @@ async function charSelect(startId?: string) {
   };
   panel.addEventListener('click', (e) => {
     const act = (e.target as HTMLElement).closest('button')?.dataset.act;
-    const id = CHARACTERS[cursor[who]].id;
+    const id = ROSTER[cursor[who]].id;
     if (act === 'challenge') {
       audio.play('confirm');
       challenge = id;
       difficulty = 'hard';
-      cursor[0] = CHARACTERS.findIndex((c) => isUnlocked(c.id)); // now pick who to fight with
+      cursor[0] = ROSTER.findIndex((c) => isUnlocked(c.id)); // now pick who to fight with
       paint();
     } else if (act === 'buy' || act === 'roster') {
       void (async () => {
@@ -589,21 +595,21 @@ async function charSelect(startId?: string) {
   });
   const move = (d: number) => { cursor[who] = (cursor[who] + d + n) % n; audio.play('menu'); paint(d); };
   const confirm = () => {
-    if (!isUnlocked(CHARACTERS[cursor[who]].id)) {
+    if (!isUnlocked(ROSTER[cursor[who]].id)) {
       audio.play('back');
       main.querySelector('.card')?.classList.add('shake');
       window.setTimeout(() => main.querySelector('.card')?.classList.remove('shake'), 400);
       return;
     }
     audio.play('confirm');
-    if (mode === 'online') { onlinePicked(CHARACTERS[cursor[0]].id); return; }
-    if (who === 0 && mode === '2p') { picks[0] = CHARACTERS[cursor[0]].id; who = 1; paint(); return; }
+    if (mode === 'online') { onlinePicked(ROSTER[cursor[0]].id); return; }
+    if (who === 0 && mode === '2p') { picks[0] = ROSTER[cursor[0]].id; who = 1; paint(); return; }
     if (who === 0) {
-      picks[0] = CHARACTERS[cursor[0]].id;
-      const others = CHARACTERS.filter((c) => c.id !== picks[0]);
-      picks[1] = challenge && challenge !== picks[0] ? challenge : others[Math.floor(Math.random() * others.length)].id;
+      picks[0] = ROSTER[cursor[0]].id;
+      const others = rivalPool().filter((id) => id !== picks[0]);
+      picks[1] = challenge && challenge !== picks[0] ? challenge : others[Math.floor(Math.random() * others.length)];
       if (challenge) difficulty = 'hard';
-    } else picks[1] = CHARACTERS[cursor[1]].id;
+    } else picks[1] = ROSTER[cursor[1]].id;
     arenaSelect();
   };
   s.querySelector('.cs-arrow.l')!.addEventListener('click', () => move(-1));
@@ -719,6 +725,7 @@ async function connectRoom(code: string, creating: boolean) {
   if (!s.isConnected) { link.close(); link = null; return; } // backed out while connecting
   mode = 'online';
   remotePick = null;
+  peerHasJett = false;
   waitingToGo = false;
   votes = { me: false, them: false };
   link.onMessage = onNetMessage;
@@ -731,13 +738,15 @@ async function connectRoom(code: string, creating: boolean) {
 }
 
 /** A fighter id from the network, or null unless it's one of ours. */
-const fighterId = (v: unknown): string | null => (typeof v === 'string' && CHARACTERS.some((c) => c.id === v) ? v : null);
+const fighterId = (v: unknown): string | null => (typeof v === 'string' && playable().some((c) => c.id === v) ? v : null);
 
 function onNetMessage(m: Msg) {
   if (m.t === 'in' || m.t === 'sync') {
     if (m.g !== matchGen) return;
     if (session) session.receive(m as NetMsg);
     else netBuffer.push(m as NetMsg);
+  } else if (m.t === 'hi') {
+    peerHasJett = m.jett === true;
   } else if (m.t === 'pick') {
     // Everything from the other player is untrusted: fighter ids reach HTML (portrait URLs), so only
     // ids from the roster are accepted.
@@ -760,6 +769,12 @@ function onNetMessage(m: Msg) {
 /** This player locked in a fighter: the host chooses the arena next, the guest waits for the host. */
 function onlinePicked(id: string) {
   if (!link) return;
+  link.send({ t: 'hi', jett: true });
+  if (id === BOSS_ID && !peerHasJett) {
+    const s = show(`<div class="title-h">${charById(id).name}</div><div class="sub">YOUR OPPONENT'S VERSION DOESN'T HAVE JETT YET</div>`);
+    menu(s, [{ label: 'PICK SOMEONE ELSE', action: () => void charSelect() }], () => void charSelect());
+    return;
+  }
   picks[link.idx] = id;
   link.send({ t: 'pick', c: id });
   if (link.idx === 0) arenaSelect();

@@ -1,4 +1,4 @@
-import { CHARACTERS } from '../sim/characters';
+import { CHARACTERS, JETT } from '../sim/characters';
 import { MAX_ATTR_LEVEL } from '../sim/constants';
 import type { StatLevels } from '../sim/types';
 
@@ -61,7 +61,7 @@ export function loadProfile(): Profile {
   } catch {
     /* private mode / blocked storage: play without saving */
   }
-  for (const c of CHARACTERS) {
+  for (const c of [...CHARACTERS, JETT]) {
     const cp = (p.chars[c.id] ??= blankChar());
     cp.stats = { ...blankStats(), ...cp.stats };
     cp.levels = { ...blankChar().levels, ...cp.levels };

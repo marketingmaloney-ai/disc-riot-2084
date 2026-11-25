@@ -1,7 +1,7 @@
 import { audio } from '../audio/audio';
 import { ACHIEVEMENTS } from '../meta/achievements';
 import { ATTRS, charProfile, downgrade, freePoints, totalLevel, upgrade } from '../meta/progress';
-import { CHARACTERS } from '../sim/characters';
+import { upgradeable } from '../meta/store';
 import { MAX_ATTR_LEVEL } from '../sim/constants';
 import type { MenuInput } from '../input/input';
 
@@ -19,6 +19,7 @@ export function upgradeScreen(
   back: () => void,
   startChar?: string,
 ) {
+  const CHARACTERS = upgradeable(); // Jett only once he's unlocked
   let ci = Math.max(0, CHARACTERS.findIndex((c) => c.id === startChar));
   let row = startChar ? 1 : 0;
   const s = show(`

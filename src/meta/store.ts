@@ -1,4 +1,5 @@
 import { Capacitor } from '@capacitor/core';
+import { CHARACTERS, JETT, type CharacterDef } from '../sim/characters';
 
 /**
  * Fighter unlocks. Four fighters are free; the other four unlock by beating them in VS CPU on HARD, or instantly
@@ -21,6 +22,8 @@ export const DEFAULT_PRICES: Record<string, string> = Object.fromEntries([...LOC
 interface Unlocks { earned: string[]; bought: string[] } // bought = product ids
 const KEY = 'discriot2084.unlocks.v1';
 let state: Unlocks | null = null;
+/** Tests: forget the in-memory copy, as a page reload would. */
+export const resetStore = () => { state = null; };
 
 function load(): Unlocks {
   if (state) return state;
@@ -38,16 +41,33 @@ function save() {
 const params = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
 const devUnlockAll = import.meta.env.DEV && params.has('unlockall');
 
+/** The campaign boss: earned by beating the campaign, never sold, and not part of the Full Roster. */
+export const BOSS_ID = JETT.id;
+export function earnBoss(): boolean {
+  if (load().earned.includes(BOSS_ID)) return false;
+  load().earned.push(BOSS_ID);
+  save();
+  return true;
+}
+/** Everyone a select screen shows (Jett is there, locked, from the start). */
+export const playable = (): CharacterDef[] => [...CHARACTERS, JETT];
+/** Who a random opponent, the demo or the upgrade screen may use. */
+export const upgradeable = (): CharacterDef[] => playable().filter((c) => c.id !== BOSS_ID || isUnlocked(BOSS_ID));
+export const rivalPool = (): string[] => upgradeable().map((c) => c.id);
+
 export const isLockedFighter = (id: string) => LOCKED_FIGHTERS.includes(id);
 
 export function isUnlocked(id: string): boolean {
-  if (!isLockedFighter(id) || devUnlockAll) return true;
+  if (devUnlockAll) return true;
+  if (id === BOSS_ID) return load().earned.includes(id);
+  if (!isLockedFighter(id)) return true;
   const s = load();
   return s.earned.includes(id) || s.bought.includes(ROSTER_PRODUCT) || s.bought.includes(fighterProduct(id));
 }
 
 /** How a fighter was unlocked, for the UI. */
 export function unlockedBy(id: string): 'free' | 'earned' | 'bought' | null {
+  if (id === BOSS_ID) return isUnlocked(id) ? 'earned' : null;
   if (!isLockedFighter(id)) return 'free';
   const s = load();
   if (s.bought.includes(ROSTER_PRODUCT) || s.bought.includes(fighterProduct(id))) return 'bought';
