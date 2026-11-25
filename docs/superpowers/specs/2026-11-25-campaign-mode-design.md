@@ -103,7 +103,7 @@ Style fields: home depth (today 5.2 m from center), how much it follows the disc
 
 A skateboarder dude, 80s style, on a rocket-powered hoverboard, super quick with a lot of power. [Brice] Name, story and look below are Jarvis's draft, shown in chat. [Seen]
 
-- **Jett Riot**, 38, Venice Beach, "Gravity Is for Losers". Bleached mullet, checkered headband, cutoff denim, taped knuckles, chrome board with two flaming thrusters. Founder of the Disc Riot, unbeaten for ten years. His deal: beat him and take anything he owns. Much of it was never his.
+- **Jett Riot**, 38, Venice Beach, "Gravity Is for Losers". Bleached mullet, checkered headband, pale blue acid-wash cutoff denim, taped knuckles, chrome board with two flaming thrusters. Founder of the Disc Riot, unbeaten for ten years. His deal: beat him and take anything he owns. Much of it was never his.
 - **Stats, boss:** speed 8.9, power 25.4, curve 0.7, reach 0.9. **Unlocked:** speed 8.2, power 24.0, curve 0.7, reach 0.9. Both are starting points; the unlocked version must land in 40 to 60% against the roster. Weak curve and short reach are how you beat him: angles and wide shots.
 - **Supers:** AFTERBURNER (`rush`, 1.42), HALFPIPE (`wave`, 1.06), lob CRATER OLLIE (`quake`, radius 1.1, stun 0.3). All existing super types.
 - **Second gear (boss only):** after losing a set he lights the rockets for the rest of the match: speed +4%, self-toss chance 2x, hold times 0.7x, bigger flames, a one-time banner. The speed change happens in the sim at set end, from a boss flag set at match creation; no other mode sets it.
