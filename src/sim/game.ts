@@ -1,13 +1,13 @@
 import * as C from './constants';
-import { charById, type LobSuperDef } from './characters';
+import { BOSS_STATS, charById, GEAR_SPEED, JETT, type LobSuperDef } from './characters';
 import type { Disc, GameState, InputFrame, Player, StatLevels } from './types';
 import { DEFAULT_COURT, zonePoints, type CourtRules } from './courts';
 
 const clamp = (v: number, lo: number, hi: number) => (v < lo ? lo : v > hi ? hi : v);
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
-function makePlayer(idx: 0 | 1, charId: string, lv?: StatLevels, human = false): Player {
-  const c = charById(charId);
+function makePlayer(idx: 0 | 1, charId: string, lv?: StatLevels, human = false, boss = false): Player {
+  const c = boss ? { ...JETT, ...BOSS_STATS } : charById(charId);
   const L = (n = 0) => Math.max(0, Math.min(C.MAX_ATTR_LEVEL, n));
   const sp = L(lv?.speed), pw = L(lv?.power), te = L(lv?.technique), rf = L(lv?.reflex);
   return {
@@ -41,14 +41,15 @@ export function createGame(
   court: CourtRules = DEFAULT_COURT,
   levels: [StatLevels?, StatLevels?] = [],
   humans: [boolean, boolean] = [false, false],
+  boss = false, // campaign boss fight: player 2 is Jett at full strength
 ): GameState {
   const g: GameState = {
     tick: 0,
-    players: [makePlayer(0, p1Char, levels[0], humans[0]), makePlayer(1, p2Char, levels[1], humans[1])],
+    players: [makePlayer(0, p1Char, levels[0], humans[0]), makePlayer(1, boss ? JETT.id : p2Char, levels[1], humans[1], boss)],
     disc: makeDisc(),
     score: [0, 0], sets: [0, 0], setNo: 1, setTime: C.SET_TIME,
     phase: 'serve', phaseT: C.SERVE_DELAY, server: 0, hitstop: 0,
-    lastScorer: -1, lastPts: 0, matchWinner: -1, court, suddenDeath: false, events: [],
+    lastScorer: -1, lastPts: 0, matchWinner: -1, court, boss, gear: false, suddenDeath: false, events: [],
   };
   resetForServe(g);
   return g;
@@ -185,6 +186,12 @@ function endSet(g: GameState) {
   g.players[w].state = 'win';
   g.players[1 - w].state = 'lose';
   g.events.push({ type: 'setEnd', p: w });
+  // the boss lost a set and the match goes on: he lights the rockets
+  if (g.boss && !g.gear && w === 0 && g.sets[0] < C.SETS_TO_WIN) {
+    g.gear = true;
+    g.players[1].speed *= GEAR_SPEED;
+    g.events.push({ type: 'gear', p: 1 });
+  }
 }
 
 function endMatch(g: GameState, winner: number) {

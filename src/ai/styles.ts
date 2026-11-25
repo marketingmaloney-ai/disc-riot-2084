@@ -42,6 +42,8 @@ export const STYLES: Record<string, CpuStyle> = {
   saki: style({ curve: 2, lob: 2, angle: 0.8, error: 0.85, habit: 'mixedBeat' }),
   // sits deep, rarely misses, counters supers
   zara: style({ home: 6.4, error: 0.85, toss: 0.6, habit: 'counter' }),
+  // the boss: fast and aggressive, and worse once the rockets are lit
+  jett: style({ dash: 1.3, supersonic: 1.4, hold: 0.8, habit: 'boss' }),
 };
 
 export const styleFor = (id: string): CpuStyle => STYLES[id] ?? NEUTRAL;

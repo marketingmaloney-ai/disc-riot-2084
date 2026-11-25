@@ -91,7 +91,7 @@ export type Phase = 'serve' | 'play' | 'point' | 'setEnd' | 'matchEnd';
 export interface GameEvent {
   type:
     | 'catch' | 'throw' | 'supersonic' | 'curve' | 'super' | 'lob' | 'toss' | 'block'
-    | 'wall' | 'bumper' | 'score' | 'drop' | 'reversal' | 'dash' | 'charge' | 'serve' | 'setEnd' | 'matchEnd' | 'land';
+    | 'wall' | 'bumper' | 'score' | 'drop' | 'reversal' | 'dash' | 'charge' | 'serve' | 'setEnd' | 'matchEnd' | 'land' | 'gear';
   p?: number;
   x?: number;
   z?: number;
@@ -118,6 +118,8 @@ export interface GameState {
   lastPts: number;
   matchWinner: number;
   court: CourtRules; // arena-specific goal zones and bumpers
+  boss: boolean; // campaign boss fight: player 2 is Jett with his boss stats
+  gear: boolean; // the boss has lit his rockets (second gear)
   suddenDeath: boolean; // sets tied at 2-2: next score wins the match
   events: GameEvent[];
 }

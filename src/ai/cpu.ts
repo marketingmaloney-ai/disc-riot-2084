@@ -66,7 +66,7 @@ export class CpuPlayer {
       if (this.holdStart < 0) {
         this.holdStart = g.tick;
         const D = this.diff;
-        this.holdWait = Math.floor((D.holdMin + this.rand() * (D.holdMax - D.holdMin)) * S.hold);
+        this.holdWait = Math.floor((D.holdMin + this.rand() * (D.holdMax - D.holdMin)) * S.hold * (g.gear && S.habit === 'boss' ? 0.7 : 1));
         if (S.habit === 'mixedBeat') this.holdWait = [4, 10, 20][Math.floor(this.rand() * 3)];
         if (S.habit === 'quickRelease' && this.cameFromDash) this.holdWait = Math.floor(this.rand() * 3);
         if (me.serving) this.holdWait += 20;
@@ -169,7 +169,7 @@ export class CpuPlayer {
     const V = this.diff.variety;
     const S = this.style;
     // shares of the roll: toss, then curve, then lob, then plain throws
-    const toss = V * 0.12 * S.toss;
+    const toss = V * 0.12 * S.toss * (g.gear && S.habit === 'boss' ? 2 : 1);
     const curve = toss + V * 0.23 * S.curve;
     const lob = curve + V * 0.15 * S.lob;
     if (S.habit === 'noRepeat') {
