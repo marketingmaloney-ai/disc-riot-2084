@@ -39,7 +39,8 @@ function save() {
 }
 
 const params = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
-const devUnlockAll = import.meta.env.DEV && params.has('unlockall');
+// Testing only: ?unlockall in dev, or a private test build made with VITE_UNLOCK_ALL=1 (never set it for main or the apps). Saves nothing.
+const devUnlockAll = import.meta.env.VITE_UNLOCK_ALL === '1' || (import.meta.env.DEV && params.has('unlockall'));
 
 /** The campaign boss: earned by beating the campaign, never sold, and not part of the Full Roster. */
 export const BOSS_ID = JETT.id;
