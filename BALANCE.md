@@ -78,3 +78,20 @@ Each fighter now has its own CPU style (`src/ai/styles.ts`); difficulty still se
 
 Win rates (1,280 hard-vs-hard matches): vega 48, kaito 55, roxy 51, brick 53, nova 49, diesel 48, saki 44, zara 45. Average match 116 s.
 Found on the way: a power-shot tap while moving is a dash, so eager power-shot styles have to plant first; a dash covers about 3.9 m, so dashing at small gaps overshoots.
+
+## Campaign ladder (2026-11-25, branch campaign-mode)
+Simulated first clears (80 runs per fighter; NORMAL stand-in, neutral style, human assists, upgrades growing to half by match 12). Lose a match and you drop a level.
+
+```
+=== LADDER, first clear (earning upgrades), 80 runs each ===
+vega    median 18  p90 34  over 60: 0%
+kaito   median 16  p90 24  over 60: 0%
+roxy    median 16  p90 30  over 60: 0%
+brick   median 14  p90 20  over 60: 0%
+nova    median 14  p90 30  over 60: 0%
+diesel  median 14  p90 22  over 60: 0%
+saki    median 18  p90 40  over 60: 1%
+zara    median 14  p90 22  over 60: 0%
+win rate by level: 100% 100% 95% 82% 82% 71% 53% 52%
+```
+The starting numbers in the design doc were far too hard (most runs never ended: level 7 and the boss were won 12-25%). A stand-in is not a person; the iPhone play-test decides.
