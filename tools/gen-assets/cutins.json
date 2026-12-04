@@ -1,0 +1,35 @@
+{
+ "vega": {
+  "src": "raw/vega/cutin_v1.jpg",
+  "despill": "all"
+ },
+ "kaito": {
+  "src": "raw/kaito/cutin_v1.jpg",
+  "despill": "all"
+ },
+ "nova": {
+  "src": "raw/nova/cutin_v1.jpg",
+  "despill": "all"
+ },
+ "saki": {
+  "src": "raw/saki/cutin_v1.jpg"
+ },
+ "roxy": {
+  "src": "raw/roxy/cutin_v1.jpg"
+ },
+ "brick": {
+  "src": "raw/brick/cutin_v1.jpg",
+  "despill": "all"
+ },
+ "diesel": {
+  "src": "raw/diesel/cutin_v1.jpg"
+ },
+ "zara": {
+  "src": "raw/zara/cutin_v1.jpg",
+  "despill": "all"
+ },
+ "jett": {
+  "src": "raw/jett/cutin_v1.jpg",
+  "despill": "all"
+ }
+}
