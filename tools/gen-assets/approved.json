@@ -310,19 +310,21 @@
           "refFrame": 0
         },
         "knock": {
-          "video": "raw/roxy/vid_B_v1.mp4",
-          "fps": 8,
+          "video": "raw/roxy/vid_K_v1.mp4",
+          "fps": 12,
           "frames": [
-            10,
-            12,
+            4,
+            5,
+            6,
+            7,
             14,
             16,
-            18,
-            19
+            22,
+            28
           ],
           "playFps": 10,
           "refFrame": 0,
-          "dx": -40
+          "figure": "largest"
         },
         "win": {
           "video": "raw/roxy/vid_A_v1.mp4",
@@ -378,16 +380,24 @@
           "refFrame": 0
         },
         "run": {
-          "src": "raw/brick/anim_run_v1.jpg",
-          "expect": 6,
+          "video": "raw/brick/vid_R_v1.mp4",
+          "fps": 12,
           "frames": [
-            0,
-            1,
-            2,
-            3,
-            4,
-            5
-          ]
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45,
+            46
+          ],
+          "playFps": 14,
+          "refFrame": 0,
+          "figure": "largest"
         },
         "hold": {
           "video": "raw/brick/vid_A_v1.mp4",
@@ -465,17 +475,19 @@
           "refFrame": 0
         },
         "knock": {
-          "video": "raw/brick/vid_B_v1.mp4",
-          "fps": 8,
+          "video": "raw/brick/vid_K_v1.mp4",
+          "fps": 12,
           "frames": [
-            16,
-            17,
-            20,
-            21,
-            22
+            38,
+            40,
+            42,
+            44,
+            47,
+            50
           ],
           "playFps": 10,
-          "refFrame": 0
+          "refFrame": 0,
+          "figure": "largest"
         },
         "win": {
           "video": "raw/brick/vid_B_v1.mp4",
