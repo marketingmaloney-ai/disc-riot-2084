@@ -1,5 +1,5 @@
 # batch11: campaign ending videos (Task 12)
-STATUS: READY
+STATUS: GENERATED 2026-12-04 (8 clips, 216 credits incl. one Vega redo; exported at 720p). jett_ending added after, READY.
 
 Google Flow, Video mode, image-to-video (Veo), **16:9, 8 seconds, 1 output per prompt** (about 24 credits each, 192 total). Start frame: `~/Documents/antigravity/story-art/originals-2k/<id>_ending.jpg` (the approved still). Download at 720p or more. Save to `~/Documents/antigravity/story-art/ending-videos/<id>_ending_v1.mp4` (exported by Jarvis to `public/assets/story/<id>/ending.mp4`, 6 MB or less). The video must open on the still exactly, since the still shows under the caption before it plays and after it ends. Jett's own-run ending comes later, once batch10's still is approved.
 
@@ -41,4 +41,9 @@ Start exactly on the attached image as the first frame. The pale holographic cop
 ## zara_ending
 ```
 Start exactly on the attached image as the first frame. She sets the silver trophy firmly on top of the clear ice block with a quiet satisfied half-smile; frost creeps across the ice around the frozen hoverboard inside, snow drifts down and the aurora ripples blue and violet across the night sky over the empty rink. Keep the exact art style of the start image: bold 2D pop-comic cartoon with thick dark outlines and flat cel shading, the same character, outfit, colors and background, nothing redrawn or restyled. Smooth 2D cartoon animation. Gentle slow camera push-in only, no cuts, no new characters, no text, no letters, no logos. Keep the character's face and the key action in the middle of the frame and the bottom quarter calm. SOUND: lively matching sound effects and crowd or ambience, plus a short upbeat 80s synthwave music sting; NO spoken words, no voices talking, no singing, no lyrics.
+```
+
+## jett_ending (Jett's own run; start frame `originals-2k/jett_ending.jpg`, the approved batch10 still)
+```
+Start exactly on the attached image as the first frame. He thrusts the silver trophy higher and laughs as the crowd roars, his mullet whipping in the wind, the cracks in the ice glowing brighter around the frozen disc, snow swirling and the aurora rippling overhead; the hoverboard stays exactly as drawn with its two engines off, no fire. Keep the exact art style of the start image: bold 2D pop-comic cartoon with thick dark outlines and flat cel shading, the same character, outfit, colors and background, nothing redrawn or restyled. Smooth 2D cartoon animation. Gentle slow camera push-in only, no cuts, no new characters, no text, no letters, no logos. Keep the character's face and the key action in the middle of the frame and the bottom quarter calm. SOUND: lively matching sound effects and crowd or ambience, plus a short upbeat 80s synthwave music sting; NO spoken words, no voices talking, no singing, no lyrics.
 ```
