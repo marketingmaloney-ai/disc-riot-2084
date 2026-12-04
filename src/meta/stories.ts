@@ -2,7 +2,7 @@ import { JETT } from '../sim/characters';
 
 /** One beat: a caption, or a speech bubble when `who` is set. */
 export interface Line { who?: string; text: string }
-export interface Story { intro: Line[]; rival: [Line, Line]; ending: Line[]; endingLow?: boolean }
+export interface Story { intro: Line[]; rival: [Line, Line]; ending: Line[]; endingLow?: boolean; /** this run's own boss entrance (Jett's run) */ reveal?: Line[][] }
 const say = (who: string, text: string): Line => ({ who, text });
 const cap = (text: string): Line => ({ text });
 
@@ -48,6 +48,15 @@ export const STORIES: Record<string, Story> = {
     rival: [say('zara', 'Your tricks need someone to fall for them.'), say('saki', 'And walls need somewhere to stand.')],
     ending: [cap('His board is still here. It just will not be going anywhere until spring.'), say('zara', 'Put that in the record book.')],
     endingLow: true,
+  },
+  jett: {
+    intro: [cap('VENICE BEACH. Ten years undefeated, and now every one of them wants a piece of him. Fine. He is taking the tour to them.'), say('jett', 'Seven courts. Seven chumps. Then the one who got away.')],
+    rival: [say('nova', 'Nice board. Those thrusters look awfully familiar.'), say('jett', 'Finders keepers, moon girl.')],
+    ending: [cap('The ice cracks, the crowd goes wild, and this time there is nothing for anyone to erase.'), say('jett', 'Undefeated. Say it with me.')],
+    reveal: [
+      [cap('SIBERIA. One set, ten years ago. He deleted it from every record in the world except hers.')],
+      [say('zara', 'You came all this way to lose to me again?'), say('jett', 'Lose? Check the books, sweetheart.')],
+    ],
   },
 };
 

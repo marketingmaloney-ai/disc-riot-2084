@@ -129,7 +129,7 @@ export class Hud {
         if (e.p! < 0) this.announce(`SET ${g.setNo}<span class="pts">DRAW · BOTH SCORE</span>`, 2800);
         else this.announce(`SET ${g.setNo}<span class="pts">${charById(g.players[e.p!].charId).name.split(' ')[0]} WINS</span>`, 2800);
       } else if (e.type === 'gear') {
-        this.callout('JETT LIGHTS THE ROCKETS!', true, 2800, true); // under the set banner, which shows at the same time
+        this.callout(g.players[e.p!].charId === 'jett' ? 'JETT LIGHTS THE ROCKETS!' : `${charById(g.players[e.p!].charId).name.split(' ')[0]} SHIFTS GEAR!`, true, 2800, true); // under the set banner, which shows at the same time
       } else if (e.type === 'reversal') {
         // fires on the same tick as the super cut-in, which covers the middle of the screen: show it below the band
         this.announce('REVERSAL!', 1100, true, ' rev');

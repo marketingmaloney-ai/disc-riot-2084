@@ -1,10 +1,15 @@
 import type { Difficulty } from '../ai/cpu';
 import { CHARACTERS, JETT } from '../sim/characters';
 
-/** Campaign ladder: seven fighters, then Jett. Lose and you drop a level. Pure rules and saves; no DOM. */
+/** Campaign ladder: seven fighters, then the boss. Lose and you drop a level. Pure rules and saves; no DOM. */
 export const RIVALS: Record<string, string> = {
   vega: 'roxy', roxy: 'vega', kaito: 'nova', nova: 'kaito', brick: 'diesel', diesel: 'brick', saki: 'zara', zara: 'saki',
+  jett: 'nova', // her crew's thrusters are on his board
 };
+/** Who waits at the top: Jett, except in his own run, where it's Zara (the only one who ever took a set off him). */
+export const bossOf = (id: string): string => (id === JETT.id ? 'zara' : JETT.id);
+/** Everyone a run can meet before the boss. */
+const pool = (id: string) => CHARACTERS.map((c) => c.id).filter((c) => c !== id && c !== bossOf(id));
 
 export interface Level {
   diff: Difficulty;
@@ -47,7 +52,7 @@ const count = (v: unknown) => (typeof v === 'number' && Number.isInteger(v) && v
 /** A saved run, or null when it can't be trusted (hand-edited, from another version, cut off). */
 function readRun(id: string, v: unknown): Run | null {
   if (!isObj(v) || !Array.isArray(v.order)) return null;
-  const want = CHARACTERS.map((c) => c.id).filter((c) => c !== id).sort().join();
+  const want = pool(id).sort().join();
   if ([...v.order].sort().join() !== want || v.order[6] !== RIVALS[id]) return null;
   const level = count(v.level);
   if (level < 1 || level > BOSS_LEVEL) return null;
@@ -60,7 +65,7 @@ function load(): Save {
   let raw: unknown = null;
   try { raw = JSON.parse(localStorage.getItem(KEY) ?? 'null'); } catch { /* blocked storage or a broken save: start fresh */ }
   if (!isObj(raw)) return cache;
-  for (const c of CHARACTERS) {
+  for (const c of [...CHARACTERS, JETT]) {
     const run = isObj(raw.runs) ? readRun(c.id, raw.runs[c.id]) : null;
     if (run) cache.runs[c.id] = run;
     if (isObj(raw.clears) && count(raw.clears[c.id])) cache.clears[c.id] = count(raw.clears[c.id]);
@@ -78,7 +83,7 @@ export const best = (id: string): number => load().best[id] ?? 0;
 
 /** Begin a run (replacing any in progress): the six others shuffled, then the rival. */
 export function startRun(id: string, rand: () => number = Math.random): Run {
-  const six = CHARACTERS.map((c) => c.id).filter((c) => c !== id && c !== RIVALS[id]);
+  const six = pool(id).filter((c) => c !== RIVALS[id]);
   for (let i = six.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [six[i], six[j]] = [six[j], six[i]]; }
   const run: Run = { order: [...six, RIVALS[id]], level: 1, seen: [], losses: 0, matches: 0 };
   load().runs[id] = run;
@@ -86,7 +91,7 @@ export function startRun(id: string, rand: () => number = Math.random): Run {
   return run;
 }
 
-export const opponent = (run: Run): string => (run.level >= BOSS_LEVEL ? JETT.id : run.order[run.level - 1]);
+export const opponent = (run: Run, id: string): string => (run.level >= BOSS_LEVEL ? bossOf(id) : run.order[run.level - 1]);
 
 export interface LadderMove { from: number; to: number; cleared: boolean; firstClear: boolean }
 

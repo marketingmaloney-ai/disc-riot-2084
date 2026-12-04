@@ -1,4 +1,4 @@
-import { RIVALS } from '../meta/campaign';
+import { bossOf, RIVALS } from '../meta/campaign';
 import { BOSS_REVEAL, STORIES, type Line } from '../meta/stories';
 import { loadCharacterArt } from '../render/characterArt';
 import { charById, JETT } from '../sim/characters';
@@ -25,10 +25,14 @@ export interface SceneHost {
 export function sceneSteps(kind: SceneKind, id: string, has: (path: string) => boolean): Step[] {
   const s = STORIES[id];
   const own = (p: string) => (has(p) ? p : undefined);
-  if (kind === 'reveal') return BOSS_REVEAL.map((lines, i) => {
-    const image = own(`assets/story/jett/reveal${i + 1}.jpg`);
-    return { image, portraits: [JETT.id], lines, low: !!image };
-  });
+  if (kind === 'reveal') {
+    // Jett's own run meets its own boss, with its own panels (his folder's reveal1/2 belong to everyone else's runs)
+    const mine = s?.reveal;
+    return (mine ?? BOSS_REVEAL).map((lines, i) => {
+      const image = own(mine ? `assets/story/${id}/bossreveal${i + 1}.jpg` : `assets/story/jett/reveal${i + 1}.jpg`);
+      return { image, portraits: [mine ? bossOf(id) : JETT.id], lines, low: !!image && !mine };
+    });
+  }
   if (!s) return [];
   if (kind === 'rival') return [{ portraits: [id, RIVALS[id]], lines: s.rival }];
   const dir = `assets/story/${id}/`;

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { CHARACTERS } from '../sim/characters';
-import { best, clears, getRun, LEVELS, markSeen, opponent, recordResult, resetCache, RIVALS, startRun } from './campaign';
+import { CHARACTERS, JETT } from '../sim/characters';
+import { best, bossOf, clears, getRun, LEVELS, markSeen, opponent, recordResult, resetCache, RIVALS, startRun } from './campaign';
 
 const KEY = 'discriot2084.campaign.v1';
 const mem = new Map<string, string>();
@@ -22,27 +22,39 @@ describe('campaign ladder', () => {
       const run = startRun(c.id);
       expect(run.order[6]).toBe(RIVALS[c.id]);
       expect([...run.order].sort()).toEqual(CHARACTERS.map((x) => x.id).filter((x) => x !== c.id).sort());
-      expect(opponent({ ...run, level: 8 })).toBe('jett');
+      expect(opponent({ ...run, level: 8 }, c.id)).toBe('jett');
     }
     const orders = new Set(Array.from({ length: 20 }, () => startRun('vega').order.join()));
     expect(orders.size).toBeGreaterThan(5);
+  });
+  it("Jett's own run: six others, Nova as rival, Zara as the boss, and it survives a reload", () => {
+    const run = startRun(JETT.id);
+    expect(run.order[6]).toBe('nova');
+    expect([...run.order].sort()).toEqual(CHARACTERS.map((x) => x.id).filter((x) => x !== 'zara').sort());
+    expect(bossOf(JETT.id)).toBe('zara');
+    expect(opponent({ ...run, level: 8 }, JETT.id)).toBe('zara');
+    recordResult(JETT.id, true); reload();
+    expect(getRun(JETT.id)!.level).toBe(2);
+    for (let i = 0; i < 6; i++) recordResult(JETT.id, true);
+    expect(recordResult(JETT.id, true)).toMatchObject({ from: 8, cleared: true });
+    expect(clears(JETT.id)).toBe(1);
   });
   it('a win climbs, a loss drops one, a loss on level 1 stays', () => {
     startRun('vega');
     expect(recordResult('vega', false)).toMatchObject({ from: 1, to: 1 });
     expect(recordResult('vega', true)).toMatchObject({ from: 1, to: 2 });
     expect(recordResult('vega', true)).toMatchObject({ from: 2, to: 3 });
-    const third = opponent(getRun('vega')!);
+    const third = opponent(getRun('vega')!, 'vega');
     expect(recordResult('vega', false)).toMatchObject({ from: 3, to: 2 });
     recordResult('vega', true);
-    expect(opponent(getRun('vega')!)).toBe(third); // the rematch is the same fighter
+    expect(opponent(getRun('vega')!, 'vega')).toBe(third); // the rematch is the same fighter
     expect(getRun('vega')).toMatchObject({ losses: 2, matches: 5 });
   });
   it('losing to the boss sends you back to your rival', () => {
     startRun('kaito');
     for (let i = 0; i < 7; i++) recordResult('kaito', true);
     expect(recordResult('kaito', false)).toMatchObject({ from: 8, to: 7 });
-    expect(opponent(getRun('kaito')!)).toBe(RIVALS.kaito);
+    expect(opponent(getRun('kaito')!, 'kaito')).toBe(RIVALS.kaito);
   });
   it('beating the boss clears the run and keeps the best match count', () => {
     startRun('nova');

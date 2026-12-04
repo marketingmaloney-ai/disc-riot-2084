@@ -121,6 +121,13 @@ export const JETT: CharacterDef = {
 };
 /** His stats in the campaign boss fight (unlocked Jett plays with JETT's own). */
 export const BOSS_STATS = { speed: 8.9, power: 25.4, curve: 0.7, reach: 0.9 };
+/** A campaign boss at full strength: Jett with BOSS_STATS; anyone else (Zara, in Jett's own run) gets the same kind of lift. */
+export const BOSS_LIFT = { speed: 1.02, power: 1.02, reach: 0.92 };
+export function bossDef(id: string): CharacterDef {
+  if (id === JETT.id) return { ...JETT, ...BOSS_STATS };
+  const c = charById(id);
+  return { ...c, speed: c.speed * BOSS_LIFT.speed, power: c.power * BOSS_LIFT.power, reach: (c.reach ?? 1) * BOSS_LIFT.reach };
+}
 /** In second gear (boss only, after losing a set) he is this much faster. */
 export const GEAR_SPEED = 1.04;
 

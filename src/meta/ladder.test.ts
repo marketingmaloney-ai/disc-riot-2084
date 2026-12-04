@@ -1,6 +1,6 @@
 /**
  * Campaign run-length check: `LADDER=200 npx vitest run src/meta/ladder.test.ts --silent=false`
- * Plays whole ladders with a CPU stand-in (human assists on, neutral style) for every fighter. Skipped in normal runs.
+ * Plays whole ladders with a CPU stand-in (human assists on, neutral style) for every fighter and Jett's own run (FIGHTERS=jett,vega to pick). Skipped in normal runs.
  * The stand-in is a quarter of the way from EASY to NORMAL: the NORMAL one this was first tuned with wins far more than the owner did on a phone.
  */
 import { describe, expect, it } from 'vitest';
@@ -10,7 +10,7 @@ import { CHARACTERS, JETT } from '../sim/characters';
 import { courtRules } from '../sim/courts';
 import { createGame, step } from '../sim/game';
 import type { StatLevels } from '../sim/types';
-import { BOSS_LEVEL, LEVELS, RIVALS } from './campaign';
+import { BOSS_LEVEL, bossOf, LEVELS, RIVALS } from './campaign';
 
 const env = (globalThis as unknown as { process?: { env: Record<string, string | undefined> } }).process?.env ?? {};
 const N = Number(env.LADDER ?? 0);
@@ -39,27 +39,31 @@ describe.runIf(N > 0)('campaign ladder', () => {
     it(label, () => {
       const wins = LEVELS.map(() => [0, 0]);
       const lines: string[] = [];
-      for (const c of CHARACTERS) {
+      const only = env.FIGHTERS?.split(',');
+      const runners = [...CHARACTERS, JETT].filter((c) => !only || only.includes(c.id)); // Jett runs his own ladder (Zara is his boss)
+      for (const c of runners) {
         const lens: number[] = [];
+        const boss = [0, 0];
         for (let r = 0; r < N; r++) {
           const rand = mulberry(r * 101 + c.id.charCodeAt(0) * 7919 + c.id.charCodeAt(1));
-          const six = CHARACTERS.map((x) => x.id).filter((x) => x !== c.id && x !== RIVALS[c.id]).sort(() => rand() - 0.5);
-          const order = [...six, RIVALS[c.id], JETT.id];
+          const six = CHARACTERS.map((x) => x.id).filter((x) => x !== c.id && x !== RIVALS[c.id] && x !== bossOf(c.id)).sort(() => rand() - 0.5);
+          const order = [...six, RIVALS[c.id], bossOf(c.id)];
           let level = 1, n = 0;
           while (n < 120) {
             n++;
             const won = playLevel(c.id, order[level - 1], level, lvAt(n), Math.floor(rand() * 1e9));
             wins[level - 1][0] += won ? 1 : 0; wins[level - 1][1]++;
+            if (level === BOSS_LEVEL) { boss[0] += won ? 1 : 0; boss[1]++; }
             if (won && level === BOSS_LEVEL) break;
             level = won ? level + 1 : Math.max(1, level - 1);
           }
           lens.push(n);
         }
         lens.sort((a, b) => a - b);
-        lines.push(`${c.id.padEnd(7)} median ${lens[Math.floor(N / 2)]}  p90 ${lens[Math.floor(N * 0.9)]}  over 60: ${Math.round((100 * lens.filter((x) => x > 60).length) / N)}%`);
+        lines.push(`${c.id.padEnd(7)} median ${lens[Math.floor(N / 2)]}  p90 ${lens[Math.floor(N * 0.9)]}  over 60: ${Math.round((100 * lens.filter((x) => x > 60).length) / N)}%  boss ${Math.round((100 * boss[0]) / Math.max(1, boss[1]))}%`);
       }
       console.log(`\n=== LADDER, ${label}, ${N} runs each ===\n${lines.join('\n')}\nwin rate by level: ${wins.map(([w, n]) => `${Math.round((100 * w) / Math.max(1, n))}%`).join(' ')}`);
-      expect(lines.length).toBe(8);
+      expect(lines.length).toBe(runners.length);
     }, 900000);
   }
 });

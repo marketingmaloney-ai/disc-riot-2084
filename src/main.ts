@@ -18,8 +18,8 @@ import {
   ROSTER_PRODUCT, storeAvailable, unlockedBy, allUnlocked, BOSS_ID, playable, rivalPool, earnBoss,
 } from './meta/store';
 import { CpuPlayer, DIFFICULTIES } from './ai/cpu';
-import { BOSS_LEVEL, getRun, LEVELS, markSeen, opponent, recordResult, startRun, type LadderMove } from './meta/campaign';
-import { ladderHtml, nextMatch, progressLine, resultLines } from './ui/campaign';
+import { BOSS_LEVEL, bossOf, getRun, LEVELS, markSeen, opponent, recordResult, startRun, type LadderMove } from './meta/campaign';
+import { bossHidden, ladderHtml, nextMatch, progressLine, resultLines } from './ui/campaign';
 import { assetList } from './render/assets';
 import { playScene, type SceneKind } from './ui/story';
 import {
@@ -542,7 +542,7 @@ async function charSelect(startId?: string) {
     <div class="cs-dots"></div>
     <div class="menu cs-go"><button class="btn sel">SELECT</button></div>
     <div class="hint">←→ / SWIPE TO BROWSE · ENTER / Ⓐ SELECT · ESC / Ⓑ BACK</div>`, 'cs-screen');
-  const ROSTER = campaignPick ? CHARACTERS : playable(); // the eight, then Jett (who can't run his own campaign)
+  const ROSTER = playable(); // the eight, then Jett (his own campaign opens once he's unlocked)
   const visuals = await Promise.all(ROSTER.map((c) => cardVisual(c.id)));
   const n = ROSTER.length;
   const main = s.querySelector('.cs-main') as HTMLElement;
@@ -679,7 +679,7 @@ function once(fn: () => void) { let done = false; return () => { if (!done) { do
 function settleCampaign(won: boolean) {
   if (!campaign || campaignMove) return;
   campaignMove = recordResult(campaign.id, won);
-  if (campaignMove.cleared) campaignBossNew = earnBoss();
+  if (campaignMove.cleared) campaignBossNew = campaign.id !== BOSS_ID && earnBoss();
 }
 
 /** Leaving a campaign match counts as a loss: say so first. */
@@ -730,10 +730,10 @@ async function ladderScreen(id: string, mv?: LadderMove) {
   campaignPick = false;
   const run = getRun(id);
   if (!run) { modeScreen(); return; }
-  const ids = [...run.order, BOSS_ID];
+  const ids = [...run.order, bossOf(id)];
   const thumbs = Object.fromEntries(await Promise.all(ids.map(async (c) => [c, await cardVisual(c)] as const)));
   const m = nextMatch(id);
-  const hidden = m.foe !== BOSS_ID ? false : !isUnlocked(BOSS_ID) && run.level < BOSS_LEVEL;
+  const hidden = m.foe === bossOf(id) && bossHidden(id, run.level);
   const s = show(`<div class="ladder">
     <div class="ld-list">${ladderHtml(id, thumbs)}</div>
     <div class="ld-side">
@@ -763,7 +763,7 @@ function campaignFight(id: string) {
     campaignPick = false;
     mode = '1p';
     challenge = null;
-    picks = [id, opponent(run)];
+    picks = [id, opponent(run, id)];
     arenaIdx = LEVELS[run.level - 1].arena;
     void vsScreen();
   };
@@ -1056,7 +1056,7 @@ function showResults() {
       ? `<div class="vic-unlock miss"><span>SO CLOSE</span><b>BEAT ${charById(challenge).name.split(' ')[0]} ON HARD TO UNLOCK</b></div>`
       : '';
   if (earned) { audio.play('super'); challenge = null; }
-  const lines = campaign && campaignMove ? resultLines(campaignMove, wi === 0) : null;
+  const lines = campaign && campaignMove ? resultLines(campaignMove, wi === 0, campaign.id) : null;
   const st = hype.stats;
   const shortName = (p: number) => charById(game.players[p].charId).name.split(' ')[0];
   const stats = [

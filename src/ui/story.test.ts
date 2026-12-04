@@ -27,6 +27,8 @@ describe('scenes', () => {
     expect(sceneSteps('intro', 'vega', none)[0]).toMatchObject({ image: undefined, portraits: ['vega'] });
     expect(sceneSteps('rival', 'vega', all)[0]).toMatchObject({ portraits: ['vega', 'roxy'] });
     expect(sceneSteps('reveal', 'vega', all).map((s) => s.image)).toEqual(['assets/story/jett/reveal1.jpg', 'assets/story/jett/reveal2.jpg']);
+    expect(sceneSteps('reveal', 'jett', all).map((s) => [s.image, s.portraits[0]])).toEqual([['assets/story/jett/bossreveal1.jpg', 'zara'], ['assets/story/jett/bossreveal2.jpg', 'zara']]);
+    expect(sceneSteps('rival', 'jett', all)[0]).toMatchObject({ portraits: ['jett', 'nova'] });
     expect(sceneSteps('ending', 'nova', all)[0]).toMatchObject({ video: 'assets/story/nova/ending.mp4', image: 'assets/story/nova/ending.jpg' });
     expect(sceneSteps('ending', 'nova', (p) => p.endsWith('.jpg'))[0]).toMatchObject({ video: undefined, image: 'assets/story/nova/ending.jpg' });
   });

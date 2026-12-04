@@ -582,7 +582,7 @@ export class GameRenderer {
         case 'gear': {
           const b = g.players[e.p!];
           this.shake = Math.max(this.shake, 0.6);
-          this.particles.burst(b.x, 0.4, b.z, '#ff7a2f', 120, 13, 0.55, 1.0);
+          this.particles.burst(b.x, 0.4, b.z, b.charId === 'jett' ? '#ff7a2f' : charById(b.charId).colors.primary, 120, 13, 0.55, 1.0);
           this.particles.burst(b.x, 0.4, b.z, '#bff4ff', 50, 9, 0.4, 0.7);
           break;
         }
