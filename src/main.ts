@@ -867,8 +867,9 @@ async function connectRoom(code: string, creating: boolean) {
   votes = { me: false, them: false };
   link.onMessage = onNetMessage;
   link.onLeft = opponentLeft;
-  link.onPeer = () => void charSelect();
-  if (link.peer) { void charSelect(); return; }
+  const onMatched = () => { link?.send({ t: 'hi', jett: true }); void charSelect(); };
+  link.onPeer = onMatched;
+  if (link.peer) { onMatched(); return; }
   s.querySelector('.sub')!.outerHTML = creating
     ? `<div class="sub">SEND THIS CODE TO A FRIEND</div><div class="sub blink">WAITING FOR A PLAYER TO JOIN…</div>`
     : `<div class="sub blink">WAITING FOR THE OTHER PLAYER…</div>`;
