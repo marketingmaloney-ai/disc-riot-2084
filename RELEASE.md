@@ -9,7 +9,7 @@ Store text, rating answers and privacy answers are in `tools/store/LISTING.md`. 
 | App ID (both stores) | `com.maloneymarketing.discriot2084`, permanent after the first upload |
 | Name | Disc Riot 2084 |
 | Version | 1.0 (iOS build 1 / Android versionCode 1) |
-| Price | Free: no ads, no purchases, no data collected |
+| Price | Free with optional non-consumable fighter unlocks ($0.99 each / $2.99 Full Roster); no ads, no data collected |
 | Orientation / devices | Landscape only; iPhone (not iPad); Android phones |
 
 ## 1. Accounts (one time)
@@ -30,10 +30,11 @@ Store text, rating answers and privacy answers are in `tools/store/LISTING.md`. 
   ```
   Run `npm run app:sync` again after every game change, before building the apps.
 
-## 3. Privacy policy URL
-Both stores need a public privacy-policy link. It's published at https://claude.ai/artifact/SNVH5YCwZMoJvbwwtevfc2.
-Open it, choose **Share → Anyone with the link**, and use that link as both the Privacy Policy URL and the Support URL.
-(Source: `tools/store/privacy.html`.)
+## 3. Privacy policy & Support URL
+Both stores need a public Privacy Policy URL (and Apple requires a Support URL). It ships directly on GitHub Pages:
+- **Privacy Policy URL:** https://marketingmaloney-ai.github.io/disc-riot-2084/privacy.html
+- **Support URL:** https://marketingmaloney-ai.github.io/disc-riot-2084/privacy.html#support
+(Source: `public/privacy.html`, mirrored in `tools/store/privacy.html`.)
 
 ## 4. iOS: App Store
 1. `npm run app:ios` opens Xcode.
@@ -56,7 +57,7 @@ The app sells 5 **non-consumable** products; IDs and prices are in `tools/store/
 **iOS (App Store Connect):**
 1. Business → **Agreements, Tax, and Banking**: accept the *Paid Apps* agreement and add bank + tax info. Purchases don't work, even in TestFlight, until this is active.
 2. Xcode → App target → *Signing & Capabilities* → **+ Capability → In-App Purchase**.
-3. App Store Connect → your app → **Monetization → In-App Purchases → +** → type **Non-Consumable**. Create all 5 with the exact product IDs, price, display name, description, and a review screenshot (any screenshot of the locked fighter screen).
+3. App Store Connect → your app → **Monetization → In-App Purchases → +** → type **Non-Consumable**. Create all 5 with the exact product IDs, price, display name, description, and upload `tools/store/out/iap-review-unlock-screen.jpg` as the review screenshot.
 4. Submit the in-app purchases **with the first app version** (select them on the version page under *In-App Purchases*).
 5. Test in TestFlight: purchases are free there with a Sandbox account (Users and Access → Sandbox Testers).
 

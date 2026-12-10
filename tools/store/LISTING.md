@@ -20,8 +20,9 @@ Graphics are in `tools/store/out/` (regenerate with `node tools/store/render.mjs
 - **App ID / bundle ID / package name:** `com.maloneymarketing.discriot2084` (permanent once uploaded)
 - **Orientation:** landscape only. **Devices:** iPhone (not iPad), Android phones.
 - **Data:** none collected. Upgrade progress is stored only on the device.
-- **Privacy policy URL:** _(publish `tools/store/privacy.html`, see RELEASE.md step 3)_
-- **Support URL:** same page, or any page with a contact email.
+- **Privacy policy URL:** `https://marketingmaloney-ai.github.io/disc-riot-2084/privacy.html`
+- **Support URL:** `https://marketingmaloney-ai.github.io/disc-riot-2084/privacy.html#support`
+- **IAP review screenshot (App Store Connect):** `tools/store/out/iap-review-unlock-screen.jpg` (2868×1320)
 - **Copyright line:** `© 2026 [your name or company]`
 
 ---
@@ -62,8 +63,8 @@ LEVEL UP
 Unlock achievements against the CPU to earn upgrade points for Speed, Power, Technique and Reflex.
 
 PLAY YOUR WAY
-• Story Campaign, VS CPU (Easy, Normal, Hard) and 2-player versus (shared screen or Bluetooth controllers)
-• Fully offline. No ads, no account.
+• Story Campaign, VS CPU (Easy, Normal, Hard), local 2-Player Versus (shared screen or Bluetooth controllers) and Online Versus with 4-letter friend room codes
+• Offline single-player & local 2P. No ads, no account.
 
 Music by SEVEN SPACE, The Dog Above, Electron Project, OptiKill and zero-project (CC BY 3.0). Sound effects by Kenney (CC0) and Gregor Quendel (CC BY 4.0). Full credits in the game.
 ```
@@ -84,7 +85,7 @@ Music by SEVEN SPACE, The Dog Above, Electron Project, OptiKill and zero-project
 | Mature or Suggestive Themes | Infrequent/Mild (pin-up style swimwear characters) |
 | Profanity, Horror, Alcohol/Drugs, Gambling, Contests | None |
 | Unrestricted web access | No |
-| User-generated content, chat, messaging | No |
+| User-generated content, chat, messaging | No (Online Versus uses 4-letter friend room codes only; no chat, voice, or profiles) |
 
 ### App Privacy
 **Data Not Collected.** No tracking, no analytics or ad SDKs. Purchases go through Apple / Google directly; the app keeps only an on-device list of unlocked fighters, which isn't "collected" (it never leaves the device).
@@ -113,7 +114,7 @@ Already answered in the app (`ITSAppUsesNonExemptEncryption = NO`): the app uses
 - Phone screenshots: `tools/store/out/play/*.jpg` (six 1920×1080)
 
 ### Content rating (IARC questionnaire, expected result: Teen / PEGI 12)
-Category: Game. Violence: mild cartoon/fantasy violence, no blood. Sexuality: suggestive themes (mild, swimwear). No language, controlled substances, gambling, user interaction or sharing of location or personal info.
+Category: Game. Violence: mild cartoon/fantasy violence, no blood. Sexuality: suggestive themes (mild, swimwear). Digital purchases: yes (optional non-consumable fighter unlocks). Users interact: No (Online Versus uses private 4-letter friend room codes with no chat, voice, profiles, or public matchmaking). No language, controlled substances, gambling, or sharing of location or personal info.
 
 ### Data safety
 - Does your app collect or share user data? **No.**
