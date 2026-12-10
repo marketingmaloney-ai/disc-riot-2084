@@ -17,7 +17,7 @@ export interface AtlasMeta {
   anchorY?: number;
   interim?: boolean; // one pose per anim (from ref sheets) -> renderer fakes motion
   heightScale?: number; // per-character height tweak (e.g. Brick is bigger)
-  anims: Record<string, { row?: number; rects?: [number, number, number, number, number][]; frames: number; fps: number; loop: boolean; interim?: boolean; discInArt?: boolean }>;
+  anims: Record<string, { row?: number; rects?: [number, number, number, number, number][]; frameScales?: number[]; frames: number; fps: number; loop: boolean; interim?: boolean; discInArt?: boolean }>;
 }
 
 /** One frame's place in the atlas, in px (y down from the top), plus where the feet are inside it. */
@@ -53,11 +53,28 @@ export const ANIMS: [string, number, number, boolean][] = [
   ['lose', 2, 3, true],
 ];
 
+// LRU cap on resident 4K fighter atlases so an 8-match Campaign run on iPhone stays around ~140 MB VRAM
+// instead of holding all 9 atlases (~300 MB) until iOS Safari reloads the tab.
+const MAX_CACHED_ATLASES = 4;
 const cache = new Map<string, Promise<CharacterArt>>();
 
 export function loadCharacterArt(id: string): Promise<CharacterArt> {
-  if (!cache.has(id)) cache.set(id, load(id));
-  return cache.get(id)!;
+  const existing = cache.get(id);
+  if (existing) {
+    // refresh LRU order
+    cache.delete(id);
+    cache.set(id, existing);
+    return existing;
+  }
+  const pending = load(id);
+  cache.set(id, pending);
+  while (cache.size > MAX_CACHED_ATLASES) {
+    const oldestKey = cache.keys().next().value!;
+    const oldest = cache.get(oldestKey)!;
+    cache.delete(oldestKey);
+    void oldest.then((art) => art.texture.dispose()).catch(() => undefined);
+  }
+  return pending;
 }
 
 const exists = hasAsset;

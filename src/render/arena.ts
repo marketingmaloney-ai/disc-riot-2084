@@ -372,10 +372,10 @@ export async function buildArena(def: ArenaDef): Promise<ArenaView> {
   farWall.position.set(0, 0.45, -W - 0.15);
   asBackground(farWall, -997);
   const neonMat = (c: string, k = 3) => new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), toneMapped: false });
-  const strip = new THREE.Mesh(new THREE.BoxGeometry(2 * L + 0.6, 0.08, 0.05), neonMat(def.neonB, 1.7)); // top of the far wall: brighter blooms over back-row fighters
+  const strip = new THREE.Mesh(new THREE.BoxGeometry(2 * L + 0.6, 0.08, 0.05), neonMat(def.neonB, 1.15)); // top of the far wall: keep under heavy bloom so back-row fighters stay crisp
   strip.position.set(0, 0.86, -W + 0.01);
   asBackground(strip, -996);
-  const strip2 = new THREE.Mesh(strip.geometry, neonMat(def.neonA, 2));
+  const strip2 = new THREE.Mesh(strip.geometry, neonMat(def.neonA, 1.25));
   strip2.position.set(0, 0.2, -W + 0.01);
   asBackground(strip2, -996);
   // Glass barrier above the far wall (think hockey glass). Fighters at the back of the court are drawn over
@@ -464,7 +464,7 @@ export async function buildArena(def: ArenaDef): Promise<ArenaView> {
     const post = new THREE.Mesh(new THREE.CylinderGeometry(b.r * 0.82, b.r, 0.75, 24), new THREE.MeshStandardMaterial({ color: '#1e1430', metalness: 0.9, roughness: 0.25 }));
     post.position.y = 0.375;
     post.castShadow = true;
-    const base = new THREE.Color(def.neonB).multiplyScalar(1.8);
+    const base = new THREE.Color(def.neonB).multiplyScalar(1.22);
     const ringMat = new THREE.MeshBasicMaterial({ color: base.clone(), toneMapped: false });
     const ring = new THREE.Mesh(new THREE.TorusGeometry(b.r * 0.9, 0.06, 8, 32), ringMat);
     ring.rotation.x = Math.PI / 2;
@@ -472,7 +472,7 @@ export async function buildArena(def: ArenaDef): Promise<ArenaView> {
     const band = new THREE.Mesh(new THREE.TorusGeometry(b.r * 1.0, 0.035, 6, 32), ringMat);
     band.rotation.x = Math.PI / 2;
     band.position.y = 0.2;
-    const glow = new THREE.Mesh(new THREE.CircleGeometry(b.r * 1.7, 32), new THREE.MeshBasicMaterial({ color: base.clone().multiplyScalar(0.35), transparent: true, opacity: 0.5, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending }));
+    const glow = new THREE.Mesh(new THREE.CircleGeometry(b.r * 1.6, 32), new THREE.MeshBasicMaterial({ color: base.clone().multiplyScalar(0.26), transparent: true, opacity: 0.32, depthWrite: false, toneMapped: false, blending: THREE.AdditiveBlending }));
     glow.rotation.x = -Math.PI / 2;
     glow.position.y = 0.02;
     obj.add(post, ring, band, glow);
@@ -525,13 +525,15 @@ export async function buildArena(def: ArenaDef): Promise<ArenaView> {
         m.color.copy(z.userData.baseColor).multiplyScalar(1 + f * 0.9 * (0.5 + 0.5 * Math.sin(t * 40)));
         z.userData.flash = Math.max(0, f - 0.025);
       }
-    for (let i = 0; i < lightCount; i += 1) {
-      const b = lightBase[i];
-      dummy.position.set(b.x + Math.sin(t * 3 + i) * 0.12, b.y + Math.abs(Math.sin(t * 4 + i * 1.7)) * 0.15, b.z);
-      dummy.updateMatrix();
-      lights.setMatrixAt(i, dummy.matrix);
+    if (lights.visible) {
+      for (let i = 0; i < lightCount; i += 1) {
+        const b = lightBase[i];
+        dummy.position.set(b.x + Math.sin(t * 3 + i) * 0.12, b.y + Math.abs(Math.sin(t * 4 + i * 1.7)) * 0.15, b.z);
+        dummy.updateMatrix();
+        lights.setMatrixAt(i, dummy.matrix);
+      }
+      lights.instanceMatrix.needsUpdate = true;
     }
-    lights.instanceMatrix.needsUpdate = true;
     netMat.opacity = 0.28 + 0.08 * Math.sin(t * 5);
     for (const b of bumpers) {
       b.ring.color.copy(b.base).multiplyScalar(1 + b.flash * 2.2 + 0.15 * Math.sin(t * 6 + b.x));

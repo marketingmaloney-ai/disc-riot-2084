@@ -7,11 +7,11 @@ import fs from 'node:fs';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const shots = [
   ['1_power.png', 'ARCADE DISC BATTLES', 'THROW · CURVE · SMASH'],
-  ['2_fighters.png', '4 FIGHTERS · 4 SUPERS', 'LEVEL UP YOUR FAVORITE'],
-  ['3_curve.png', 'CURVE IT. BANK IT.', 'TRICK SHOTS OFF THE WALLS'],
-  ['4_score.png', 'HIT THE 5-POINT ZONE', 'FIRST TO 12 TAKES THE SET'],
-  ['5_arenas.png', '4 NEON ARENAS', 'EACH WITH ITS OWN SOUNDTRACK'],
-  ['6_title.png', 'RETRO 2084 ARCADE ACTION', 'VS CPU · 2 PLAYERS · CONTROLLERS'],
+  ['2_fighters.png', '9 FIGHTERS · 27 SUPERS', 'UNLOCK RIVALS & LEVEL UP'],
+  ['3_super.png', 'FULL-SCREEN SUPER CUT-INS', 'CHARGE IT · REVERSE IT · SMASH IT'],
+  ['4_campaign.png', 'ARCADE STORY CAMPAIGN', '8-STAGE LADDER · BOSS JETT RIOT'],
+  ['5_arenas.png', '4 NEON ARENAS', 'BUMPERS · SPLIT GOALS · SOUNDTRACK'],
+  ['6_title.png', 'RETRO 2084 ARCADE ACTION', 'CAMPAIGN · VS CPU · 2 PLAYERS'],
 ];
 const b = await chromium.launch();
 for (const [store, w, h, mode] of [['appstore', 2868, 1320, 'overlay'], ['play', 1920, 1080, 'band']]) {
@@ -19,8 +19,8 @@ for (const [store, w, h, mode] of [['appstore', 2868, 1320, 'overlay'], ['play',
   fs.mkdirSync(dir, { recursive: true });
   for (const [f, t, s] of shots) {
     const p = await b.newPage({ viewport: { width: w, height: h } });
-    // the fighter-select screen has its own heading: no overlay caption on the full-bleed App Store version
-    const cap = mode === 'overlay' && f.startsWith('2_') ? '' : t;
+    // fighter-select and campaign ladder have their own headings: no overlay caption on the full-bleed App Store version
+    const cap = mode === 'overlay' && (f.startsWith('2_') || f.startsWith('4_')) ? '' : t;
     const q = new URLSearchParams({ w, h, mode, img: `shots/${f.replace('.png', '.jpg')}`, t: cap, s });
     await p.goto(`file://${path.join(here, 'shot.html')}?${q}`);
     await p.evaluate(() => document.fonts.ready);

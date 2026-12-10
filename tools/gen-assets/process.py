@@ -160,14 +160,29 @@ def cmd_slice(inp, outdir, expect=None):
         sys.exit(4)
 
 
-def foot_center_x(a):
-    """x of the center of the lowest 12% of opaque pixels (feet) -> stable anchor."""
+def foot_center_x(a, anim=""):
+    """Stable horizontal anchor: torso/hip median x for run/action frames (avoids ping-ponging between
+    leading and trailing feet in run cycles), body center of mass for horizontal dash dives, and lowest-12%
+    feet center for planted poses (falling back to torso when feet land near an edge)."""
     ys, xs = np.where(a > 60)
+    H, W = a.shape
     if len(ys) == 0:
-        return a.shape[1] / 2
-    cut = ys.max() - (ys.max() - ys.min()) * 0.12
-    sel = ys >= cut
-    return float(xs[sel].mean())
+        return W / 2.0
+    if anim == "dash":
+        return float(np.clip(xs.mean(), W * 0.35, W * 0.65))
+    y0, y1 = ys.min(), ys.max()
+    h = max(1, y1 - y0)
+    def torso_x():
+        sel = (ys >= y0 + h * 0.32) & (ys <= y0 + h * 0.72)
+        cx = float(np.median(xs[sel])) if sel.sum() >= 20 else float(xs.mean())
+        return float(np.clip(cx, W * 0.28, W * 0.72))
+    if anim == "run":
+        return torso_x()
+    cut = y1 - h * 0.12
+    fx = float(xs[ys >= cut].mean())
+    if fx < W * 0.30 or fx > W * 0.70:
+        return torso_x()
+    return fx
 
 
 PACK_PAD = 8  # transparent gutter (px) around every frame: no art is ever cut at, or bleeds across, an edge
@@ -208,7 +223,7 @@ def cmd_pack(manifest, out):
         k = stand_h * a.get("scale", 1.0) / max(f.height for f in imgs)
         for f in imgs:
             f2 = f.resize((max(1, round(f.width * k)), max(1, round(f.height * k))), Image.LANCZOS)
-            fx = foot_center_x(np.array(f2)[..., 3]) - a.get("dx", 0)
+            fx = foot_center_x(np.array(f2)[..., 3], name) - a.get("dx", 0)
             frames.append((f2, fx))
             owner.append(name)
 

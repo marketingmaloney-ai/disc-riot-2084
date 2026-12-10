@@ -33,7 +33,7 @@ Graphics are in `tools/store/out/` (regenerate with `node tools/store/render.mjs
 **Subtitle** (30): `Neon Arcade Disc Battles`
 
 **Promotional text** (170, editable any time without review):
-`Four fighters. Four neon arenas. One glowing disc. Curve it, bank it off the walls and blast it into the 5-point zone in fast 80s arcade duels.`
+`Nine fighters. Four neon arenas. Story campaign with boss Jett Riot. Curve, lob, and unleash 27 supers in fast 80s arcade disc battles.`
 
 **Description** (4000):
 ```
@@ -48,22 +48,21 @@ ARCADE ACTION
 • Charge your super and unleash it with a full-screen cut-in
 • Catch an incoming super at the last moment to fire it straight back
 
-4 FIGHTERS, 4 SUPERS
-• Vega Starr, the Miami speed-shooter, with LASER SURF
-• Kaito "Riptide" Mori, the Neo-Tokyo trickster, with GLITCH STORM
-• Roxy Voltage, Rio's lightning powerhouse, with THUNDER KISS
-• Brick Diamond, the Gold Coast tank, with METEOR SLAM
+9 FIGHTERS, 27 SUPERS
+• 4 free starters: Vega Starr, Kaito "Riptide" Mori, Nova Kain and Saki Vance
+• 4 unlockable rivals: Roxy Voltage, Brick Diamond, Diesel Reyes and Zara Volkov (earn on Hard or unlock instantly)
+• Secret boss: Jett Riot, unlocked by beating the 8-stage Story Campaign
+• 3 signature supers per fighter with full-screen comic cut-ins
 
-4 NEON ARENAS
-Sunset Strip, Neon Pier, Laser Lagoon and Orbital Cabana, each with its own goal zones and soundtrack.
+STORY CAMPAIGN & 4 NEON ARENAS
+• Climb an 8-stage Street Fighter-style arcade ladder with story panels and animated endings for every fighter
+• Sunset Strip, Neon Pier, Laser Lagoon (bumpers & corner 5s) and Orbital Cabana (4 bumpers & split 5s), each with its own soundtrack
 
 LEVEL UP
 Unlock achievements against the CPU to earn upgrade points for Speed, Power, Technique and Reflex.
 
 PLAY YOUR WAY
-• VS CPU at Easy, Normal or Hard
-• 2-player versus with game controllers
-• 8 fighters: 4 free from the start, 4 more to unlock by beating them on Hard, or instantly with an optional purchase
+• Story Campaign, VS CPU (Easy, Normal, Hard) and 2-player versus (shared screen or Bluetooth controllers)
 • Fully offline. No ads, no account.
 
 Music by SEVEN SPACE, The Dog Above, Electron Project, OptiKill and zero-project (CC BY 3.0). Sound effects by Kenney (CC0) and Gregor Quendel (CC BY 4.0). Full credits in the game.

@@ -14,7 +14,7 @@ const PLAYER_HEIGHT = 3.0;
 const INK_PAD = 7; // atlas px of padding around each packed frame (the packer leaves 8 px clear)
 const INK_PX = 7; // outline thickness in atlas px
 const TRAIL_STEP = 1 / 60; // seconds of game time between trail samples
-const HOVER_Y = 0.25; // m Jett's board floats above its shadow
+const HOVER_Y = 0.22; // m Jett's board floats above its shadow
 const RUN_TO_IDLE = 0.12; // seconds of standing still before the run cycle gives way to idle
 
 class PlayerView {
@@ -93,7 +93,7 @@ class PlayerView {
           for ( int i = 0; i < 8; i++ ) {
             float a = float( i ) * 0.7853982;
             vec2 d = vec2( cos( a ), sin( a ) ) * uOutline;
-            o = max( o, max( inkA( muv + d ), inkA( muv + d * 0.5 ) ) );
+            o = max( o, inkA( muv + d ) );
           }
           if ( o > 0.4 ) diffuseColor = vec4( 0.03, 0.01, 0.07, o * opacity );
         } else {
@@ -163,7 +163,8 @@ class PlayerView {
     this.rectU.value.set(raw.x / r.atlasW, 1 - (raw.y + raw.h) / r.atlasH, (raw.x + raw.w) / r.atlasW, 1 - raw.y / r.atlasH);
     this.outlineU.value.set(INK_PX / r.atlasW, INK_PX / r.atlasH);
     this.footXU.value = raw.footX / raw.w;
-    const k = (PLAYER_HEIGHT * (this.art.meta.heightScale ?? 1)) / r.refH; // world units per atlas px
+    const frameScale = this.art.meta.anims[anim]?.frameScales?.[f] ?? 1;
+    const k = (PLAYER_HEIGHT * (this.art.meta.heightScale ?? 1) * frameScale) / r.refH; // world units per atlas px
     this.baseW = r.w * k;
     this.baseH = r.h * k;
     const u0 = r.x / r.atlasW, du = r.w / r.atlasW;
@@ -300,6 +301,7 @@ class Particles {
     this.points.frustumCulled = false;
     for (let i = 0; i < max; i++) this.list.push({ alive: false, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0, max: 1, color: new THREE.Color(), size: 0 });
   }
+  private active = false;
   burst(x: number, y: number, z: number, color: string, n: number, speed: number, size = 0.35, life = 0.5) {
     const c = new THREE.Color(color);
     for (const p of this.list) {
@@ -310,14 +312,18 @@ class Particles {
       Object.assign(p, { alive: true, x, y, z, vx: Math.cos(th) * Math.sin(ph) * s, vy: Math.abs(Math.cos(ph)) * s * 0.8, vz: Math.sin(th) * Math.sin(ph) * s, life: life * (0.6 + Math.random() * 0.6), size: size * (0.6 + Math.random() * 0.8) });
       p.max = p.life;
       p.color.copy(c);
+      this.active = true;
       n--;
     }
   }
   update(dt: number) {
+    if (!this.active) return;
+    let any = false;
     this.list.forEach((p, i) => {
       if (p.alive) {
         p.life -= dt;
         if (p.life <= 0) p.alive = false;
+        else any = true;
         p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
         p.vy -= 6 * dt;
         p.vx *= 0.96; p.vz *= 0.96;
@@ -327,6 +333,7 @@ class Particles {
       this.col[i * 3] = p.color.r * k; this.col[i * 3 + 1] = p.color.g * k; this.col[i * 3 + 2] = p.color.b * k;
       this.size[i] = p.alive ? p.size * (0.5 + k) : 0;
     });
+    this.active = any;
     const g = this.points.geometry;
     g.attributes.position.needsUpdate = true;
     g.attributes.color.needsUpdate = true;
@@ -421,7 +428,9 @@ export class GameRenderer {
   private lookAt = new THREE.Vector3(0, 0, -2.75);
 
   constructor(private container: HTMLElement) {
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    // EffectComposer renders into an offscreen buffer and blits a fullscreen quad, so MSAA on the default
+    // backbuffer only burns mobile GPU memory and tile-resolve bandwidth.
+    this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
@@ -492,7 +501,10 @@ export class GameRenderer {
     this.composer.setPixelRatio(dpr);
     this.renderer.setSize(w, h);
     this.composer.setSize(w, h);
-    this.bloom.resolution.set(w / 2, h / 2);
+    // composer.setSize scales every pass by dpr, blowing UnrealBloomPass up to full retina size.
+    // Call bloom.setSize directly at CSS resolution (0.75x on phones; mip 0 is half of that) for 4-7x less fill rate.
+    const bloomScale = Math.min(w, h) <= 520 ? 0.75 : 1;
+    this.bloom.setSize(Math.max(1, Math.round(w * bloomScale)), Math.max(1, Math.round(h * bloomScale)));
     this.camera.aspect = w / h;
     // Keep the whole court visible on narrow screens; on wide phones (iPhone landscape is ~2.16:1) the court
     // has room to spare at the sides, so move in (up to 15% closer) and the fighters read bigger.

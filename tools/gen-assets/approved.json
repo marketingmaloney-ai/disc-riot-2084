@@ -115,7 +115,8 @@
             1
           ]
         }
-      }
+      },
+      "heightScale": 1.0
     },
     "kaito": {
       "ref": "raw/kaito/ref_v1.png",
@@ -209,7 +210,8 @@
           ],
           "scale": 0.72
         }
-      }
+      },
+      "heightScale": 1.03
     },
     "roxy": {
       "ref": "raw/roxy/ref_v3.png",
@@ -357,7 +359,8 @@
           "playFps": 3,
           "refFrame": 0
         }
-      }
+      },
+      "heightScale": 1.0
     },
     "brick": {
       "ref": "raw/brick/ref_v1.png",
@@ -688,7 +691,8 @@
           "refFrame": 0,
           "figure": "largest"
         }
-      }
+      },
+      "heightScale": 1.02
     },
     "diesel": {
       "ref": "raw/diesel/ref_v1.jpg",
@@ -1031,11 +1035,12 @@
           "scale": 0.96,
           "figure": "largest"
         }
-      }
+      },
+      "heightScale": 1.0
     },
     "zara": {
       "ref": "raw/zara/ref_v2.jpg",
-      "heightScale": 0.94,
+      "heightScale": 1.03,
       "anims": {
         "idle": {
           "video": "raw/zara/vid_A_v2.mp4",
@@ -1204,7 +1209,7 @@
     },
     "jett": {
       "ref": "raw/jett/ref_v4.jpg",
-      "heightScale": 1.1,
+      "heightScale": 1.03,
       "anims": {
         "idle": {
           "video": "raw/jett/vid_A_v1.mp4",
